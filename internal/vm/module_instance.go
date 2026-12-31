@@ -9,5 +9,9 @@ type ModuleInstance struct {
 }
 
 func NewModuleInstance(moduleProto *compiler.ModuleProto) *ModuleInstance {
-	return &ModuleInstance{numLocals: moduleProto.NumLocals(), constants: moduleProto.Constants(), functions: moduleProto.Functions()}
+	return &ModuleInstance{
+		numLocals: moduleProto.NumLocals(),
+		constants: moduleProto.Constants(),
+		functions: moduleProto.Functions(),
+	}
 }

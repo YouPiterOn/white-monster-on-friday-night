@@ -13,6 +13,15 @@ func (m *ModuleProto) ImplementProtoInterface() Proto {
 	return m
 }
 
+func BuildModuleProto(context ModuleContext, functions []FunctionProto) *ModuleProto {
+	return &ModuleProto{
+		numLocals:    context.currentVarSlot,
+		instructions: context.instructions,
+		constants:    context.constants,
+		functions:    functions,
+	}
+}
+
 func (m *ModuleProto) String() string {
 	instructionsString := ""
 	for _, instruction := range m.instructions {
@@ -22,7 +31,12 @@ func (m *ModuleProto) String() string {
 	for _, function := range m.functions {
 		functionsString += function.String() + "\n"
 	}
-	return fmt.Sprintf("Instructions:\n%s\nConstants:\n%v\nFunctions:\n%s", instructionsString, m.constants, functionsString)
+	return fmt.Sprintf(
+		"Instructions:\n%s\nConstants:\n%v\nFunctions:\n%s",
+		instructionsString,
+		m.constants,
+		functionsString,
+	)
 }
 
 // ---------- Getters ----------
@@ -41,13 +55,4 @@ func (m *ModuleProto) Constants() []Value {
 
 func (m *ModuleProto) Functions() []FunctionProto {
 	return m.functions
-}
-
-func BuildModuleProto(context ModuleContext, functions []FunctionProto) *ModuleProto {
-	return &ModuleProto{
-		numLocals:    context.currentVarSlot,
-		instructions: context.instructions,
-		constants:    context.constants,
-		functions:    functions,
-	}
 }

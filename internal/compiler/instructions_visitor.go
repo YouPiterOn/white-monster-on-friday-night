@@ -39,7 +39,14 @@ type InstructionsVisitor struct {
 func NewInstructionsVisitor() *InstructionsVisitor {
 	globalTable := NewGlobalTable()
 	RegisterStdGlobals(globalTable)
-	return &InstructionsVisitor{context: nil, globalTable: globalTable, errors: []common.Error{}, warnings: []common.Error{}, reg: 0, functionProtos: []FunctionProto{}}
+	return &InstructionsVisitor{
+		context:        nil,
+		globalTable:    globalTable,
+		errors:         []common.Error{},
+		warnings:       []common.Error{},
+		reg:            0,
+		functionProtos: []FunctionProto{},
+	}
 }
 
 // ---------- Helpers ----------
@@ -115,7 +122,10 @@ func (v *InstructionsVisitor) VisitProgram(n *ast.Program) any {
 func (v *InstructionsVisitor) VisitDeclaration(n *ast.Declaration) any {
 	_, ok := v.context.FindLocalVariable(n.Identifier.Name)
 	if ok {
-		v.addError(fmt.Sprintf("variable %s already defined", n.Identifier.Name), n.Identifier.Pos())
+		v.addError(
+			fmt.Sprintf("variable %s already defined", n.Identifier.Name),
+			n.Identifier.Pos(),
+		)
 		return nil
 	}
 	if n.Value != nil {
@@ -127,7 +137,15 @@ func (v *InstructionsVisitor) VisitDeclaration(n *ast.Declaration) any {
 
 		if n.IsTyped {
 			if !resultVisitExpr.TypeOf.IsEqual(n.TypeOf) {
-				v.addError(fmt.Sprintf("variable %s is of type %s, but declaration is of type %s", n.Identifier.Name, resultVisitExpr.TypeOf, n.TypeOf), n.Identifier.Pos())
+				v.addError(
+					fmt.Sprintf(
+						"variable %s is of type %s, but declaration is of type %s",
+						n.Identifier.Name,
+						resultVisitExpr.TypeOf,
+						n.TypeOf,
+					),
+					n.Identifier.Pos(),
+				)
 				return nil
 			}
 		}
@@ -137,11 +155,20 @@ func (v *InstructionsVisitor) VisitDeclaration(n *ast.Declaration) any {
 		v.context.AddInstruction(InstrStoreVar(resultVisitExpr.Reg, slot))
 	} else {
 		if !n.IsTyped {
-			v.addError(fmt.Sprintf("type is required for declaration of variable %s with default value", n.Identifier.Name), n.Identifier.Pos())
+			v.addError(
+				fmt.Sprintf(
+					"type is required for declaration of variable %s with default value",
+					n.Identifier.Name,
+				),
+				n.Identifier.Pos(),
+			)
 			return nil
 		}
 		if !n.IsMutable {
-			v.addError(fmt.Sprintf("constant %s must have a value", n.Identifier.Name), n.Identifier.Pos())
+			v.addError(
+				fmt.Sprintf("constant %s must have a value", n.Identifier.Name),
+				n.Identifier.Pos(),
+			)
 			return nil
 		}
 		defaultValue := DefaultValue(n.TypeOf)
@@ -174,31 +201,64 @@ func (v *InstructionsVisitor) VisitAssignment(n *ast.Assignment) any {
 
 	if localVar != nil {
 		if !localVar.Mutable {
-			v.addError(fmt.Sprintf("variable %s is not mutable", n.Identifier.Name), n.Identifier.Pos())
+			v.addError(
+				fmt.Sprintf("variable %s is not mutable", n.Identifier.Name),
+				n.Identifier.Pos(),
+			)
 			return nil
 		}
 		if !resultVisitExpr.TypeOf.IsEqual(localVar.TypeOf) {
-			v.addError(fmt.Sprintf("variable %s is of type %s, but assignment is of type %s", n.Identifier.Name, localVar.TypeOf, resultVisitExpr.TypeOf), n.Identifier.Pos())
+			v.addError(
+				fmt.Sprintf(
+					"variable %s is of type %s, but assignment is of type %s",
+					n.Identifier.Name,
+					localVar.TypeOf,
+					resultVisitExpr.TypeOf,
+				),
+				n.Identifier.Pos(),
+			)
 			return nil
 		}
 		v.context.AddInstruction(InstrStoreVar(resultVisitExpr.Reg, localVar.Slot))
 	} else if upvar != nil {
 		if !upvar.Mutable {
-			v.addError(fmt.Sprintf("variable %s is not mutable", n.Identifier.Name), n.Identifier.Pos())
+			v.addError(
+				fmt.Sprintf("variable %s is not mutable", n.Identifier.Name),
+				n.Identifier.Pos(),
+			)
 			return nil
 		}
 		if !resultVisitExpr.TypeOf.IsEqual(upvar.TypeOf) {
-			v.addError(fmt.Sprintf("variable %s is of type %s, but assignment is of type %s", n.Identifier.Name, upvar.TypeOf, resultVisitExpr.TypeOf), n.Identifier.Pos())
+			v.addError(
+				fmt.Sprintf(
+					"variable %s is of type %s, but assignment is of type %s",
+					n.Identifier.Name,
+					upvar.TypeOf,
+					resultVisitExpr.TypeOf,
+				),
+				n.Identifier.Pos(),
+			)
 			return nil
 		}
 		v.context.AddInstruction(InstrAssignUpvar(resultVisitExpr.Reg, upvar.LocalSlot))
 	} else if globalVar != nil {
 		if !globalVar.Mutable {
-			v.addError(fmt.Sprintf("variable %s is not mutable", n.Identifier.Name), n.Identifier.Pos())
+			v.addError(
+				fmt.Sprintf("variable %s is not mutable", n.Identifier.Name),
+				n.Identifier.Pos(),
+			)
 			return nil
 		}
 		if !resultVisitExpr.TypeOf.IsEqual(globalVar.TypeOf) {
-			v.addError(fmt.Sprintf("variable %s is of type %s, but assignment is of type %s", n.Identifier.Name, globalVar.TypeOf, resultVisitExpr.TypeOf), n.Identifier.Pos())
+			v.addError(
+				fmt.Sprintf(
+					"variable %s is of type %s, but assignment is of type %s",
+					n.Identifier.Name,
+					globalVar.TypeOf,
+					resultVisitExpr.TypeOf,
+				),
+				n.Identifier.Pos(),
+			)
 			return nil
 		}
 
@@ -216,7 +276,14 @@ func (v *InstructionsVisitor) VisitReturn(n *ast.Return) any {
 	}
 	returnType := v.context.ReturnType()
 	if !resultVisitExpr.TypeOf.IsEqual(returnType) {
-		v.addError(fmt.Sprintf("return value must be of type %s, but got %s", returnType, resultVisitExpr.TypeOf), n.Value.Pos())
+		v.addError(
+			fmt.Sprintf(
+				"return value must be of type %s, but got %s",
+				returnType,
+				resultVisitExpr.TypeOf,
+			),
+			n.Value.Pos(),
+		)
 		return nil
 	}
 	v.context.AddInstruction(InstrReturn(resultVisitExpr.Reg))
@@ -289,7 +356,14 @@ func (v *InstructionsVisitor) VisitArrayLiteral(n *ast.ArrayLiteral) any {
 		if typeOf == nil {
 			typeOf = elementVisitExpr.TypeOf
 		} else if !typeOf.IsEqual(elementVisitExpr.TypeOf) {
-			v.addError(fmt.Sprintf("array elements must be of type %s, but got %s", typeOf, elementVisitExpr.TypeOf), element.Pos())
+			v.addError(
+				fmt.Sprintf(
+					"array elements must be of type %s, but got %s",
+					typeOf,
+					elementVisitExpr.TypeOf,
+				),
+				element.Pos(),
+			)
 			return nil
 		}
 	}
@@ -338,7 +412,15 @@ func (v *InstructionsVisitor) VisitBinaryExpr(n *ast.BinaryExpr) any {
 
 	opInfo, ok := ResolveBinaryOp(n.Operator, leftVisitExpr.TypeOf, rightVisitExpr.TypeOf)
 	if !ok {
-		v.addError(fmt.Sprintf("binary operator %s is not supported for types %s and %s", n.Operator, leftVisitExpr.TypeOf, rightVisitExpr.TypeOf), n.Pos())
+		v.addError(
+			fmt.Sprintf(
+				"binary operator %s is not supported for types %s and %s",
+				n.Operator,
+				leftVisitExpr.TypeOf,
+				rightVisitExpr.TypeOf,
+			),
+			n.Pos(),
+		)
 		return nil
 	}
 	reg := v.nextReg()
@@ -410,15 +492,34 @@ func (v *InstructionsVisitor) VisitCallExpr(n *ast.CallExpr) any {
 
 	typeOf := resultVisitExpr.TypeOf
 	if typeOf.FuncSignature == nil {
-		v.addError(fmt.Sprintf("variable %s is not callable", n.Identifier.Name), n.Identifier.Pos())
+		v.addError(
+			fmt.Sprintf("variable %s is not callable", n.Identifier.Name),
+			n.Identifier.Pos(),
+		)
 		return nil
 	}
 
 	if len(n.Arguments) < len(typeOf.FuncSignature.CallArgs) {
-		v.addError(fmt.Sprintf("function %s takes %d arguments, but got %d", n.Identifier.Name, len(typeOf.FuncSignature.CallArgs), len(n.Arguments)), n.Identifier.Pos())
+		v.addError(
+			fmt.Sprintf(
+				"function %s takes %d arguments, but got %d",
+				n.Identifier.Name,
+				len(typeOf.FuncSignature.CallArgs),
+				len(n.Arguments),
+			),
+			n.Identifier.Pos(),
+		)
 		return nil
 	} else if len(n.Arguments) > len(typeOf.FuncSignature.CallArgs) && !typeOf.FuncSignature.Vararg {
-		v.addError(fmt.Sprintf("function %s takes %d arguments, but got %d", n.Identifier.Name, len(typeOf.FuncSignature.CallArgs), len(n.Arguments)), n.Identifier.Pos())
+		v.addError(
+			fmt.Sprintf(
+				"function %s takes %d arguments, but got %d",
+				n.Identifier.Name,
+				len(typeOf.FuncSignature.CallArgs),
+				len(n.Arguments),
+			),
+			n.Identifier.Pos(),
+		)
 		return nil
 	}
 
@@ -453,11 +554,17 @@ func (v *InstructionsVisitor) VisitIndexExpr(n *ast.IndexExpr) any {
 	}
 
 	if arrayVisitExpr.TypeOf.Type != ast.TYPE_ARRAY {
-		v.addError(fmt.Sprintf("expression must be of type array, but got %s", arrayVisitExpr.TypeOf), n.Array.Pos())
+		v.addError(
+			fmt.Sprintf("expression must be of type array, but got %s", arrayVisitExpr.TypeOf),
+			n.Array.Pos(),
+		)
 		return nil
 	}
 	if !indexVisitExpr.TypeOf.IsEqual(ast.TypeInt()) {
-		v.addError(fmt.Sprintf("index must be of type int, but got %s", indexVisitExpr.TypeOf), n.Index.Pos())
+		v.addError(
+			fmt.Sprintf("index must be of type int, but got %s", indexVisitExpr.TypeOf),
+			n.Index.Pos(),
+		)
 		return nil
 	}
 	reg := v.nextReg()
@@ -481,7 +588,10 @@ func (v *InstructionsVisitor) VisitIf(n *ast.If) any {
 		return nil
 	}
 	if !conditionVisitExpr.TypeOf.IsEqual(ast.TypeBool()) {
-		v.addError(fmt.Sprintf("condition must be of type bool, but got %s", conditionVisitExpr.TypeOf), n.Condition.Pos())
+		v.addError(
+			fmt.Sprintf("condition must be of type bool, but got %s", conditionVisitExpr.TypeOf),
+			n.Condition.Pos(),
+		)
 		return nil
 	}
 	reg := conditionVisitExpr.Reg
@@ -508,7 +618,10 @@ func (v *InstructionsVisitor) VisitIf(n *ast.If) any {
 	return nil
 }
 
-func (v *InstructionsVisitor) handleArgsWithoutVararg(arguments []ast.Expression, callArgs []*ast.Type) ([]int, bool) {
+func (v *InstructionsVisitor) handleArgsWithoutVararg(
+	arguments []ast.Expression,
+	callArgs []*ast.Type,
+) ([]int, bool) {
 	args := []int{}
 	isOk := true
 
@@ -522,7 +635,15 @@ func (v *InstructionsVisitor) handleArgsWithoutVararg(arguments []ast.Expression
 		}
 
 		if !typecheck(argumentVisitExpr.TypeOf, paramType) {
-			v.addError(fmt.Sprintf("argument %d must be of type %s, but got %s", i, paramType, argumentVisitExpr.TypeOf), argument.Pos())
+			v.addError(
+				fmt.Sprintf(
+					"argument %d must be of type %s, but got %s",
+					i,
+					paramType,
+					argumentVisitExpr.TypeOf,
+				),
+				argument.Pos(),
+			)
 			isOk = false
 			continue
 		}
@@ -532,7 +653,10 @@ func (v *InstructionsVisitor) handleArgsWithoutVararg(arguments []ast.Expression
 	return args, isOk
 }
 
-func (v *InstructionsVisitor) handleArgsWithVararg(arguments []ast.Expression, callArgs []*ast.Type) ([]int, bool) {
+func (v *InstructionsVisitor) handleArgsWithVararg(
+	arguments []ast.Expression,
+	callArgs []*ast.Type,
+) ([]int, bool) {
 	args := []int{}
 	isOk := true
 
@@ -549,7 +673,15 @@ func (v *InstructionsVisitor) handleArgsWithVararg(arguments []ast.Expression, c
 		}
 
 		if !typecheck(argumentVisitExpr.TypeOf, paramType) {
-			v.addError(fmt.Sprintf("argument %d must be of type %s, but got %s", i, paramType, argumentVisitExpr.TypeOf), argument.Pos())
+			v.addError(
+				fmt.Sprintf(
+					"argument %d must be of type %s, but got %s",
+					i,
+					paramType,
+					argumentVisitExpr.TypeOf,
+				),
+				argument.Pos(),
+			)
 			isOk = false
 			continue
 		}
@@ -565,7 +697,13 @@ func (v *InstructionsVisitor) handleArgsWithVararg(arguments []ast.Expression, c
 
 	if typecheck(firstVarargVisitExpr.TypeOf, callArgs[firstVarargIndex]) {
 		if len(callArgs)-1 > firstVarargIndex {
-			v.addError(fmt.Sprintf("can't pass more arguments after array argument at %d", firstVarargIndex), arguments[firstVarargIndex+1].Pos())
+			v.addError(
+				fmt.Sprintf(
+					"can't pass more arguments after array argument at %d",
+					firstVarargIndex,
+				),
+				arguments[firstVarargIndex+1].Pos(),
+			)
 		}
 		args = append(args, firstVarargVisitExpr.Reg)
 	} else {
@@ -573,7 +711,15 @@ func (v *InstructionsVisitor) handleArgsWithVararg(arguments []ast.Expression, c
 		paramType := callArgs[len(callArgs)-1].ElementType
 
 		if !typecheck(firstVarargVisitExpr.TypeOf, paramType) {
-			v.addError(fmt.Sprintf("argument %d must be of type %s, but got %s", firstVarargIndex, paramType, firstVarargVisitExpr.TypeOf), arguments[firstVarargIndex].Pos())
+			v.addError(
+				fmt.Sprintf(
+					"argument %d must be of type %s, but got %s",
+					firstVarargIndex,
+					paramType,
+					firstVarargVisitExpr.TypeOf,
+				),
+				arguments[firstVarargIndex].Pos(),
+			)
 			isOk = false
 		}
 		varargRegs = append(varargRegs, firstVarargVisitExpr.Reg)
@@ -586,7 +732,15 @@ func (v *InstructionsVisitor) handleArgsWithVararg(arguments []ast.Expression, c
 				return nil, false
 			}
 			if !typecheck(argumentVisitExpr.TypeOf, paramType) {
-				v.addError(fmt.Sprintf("argument %d must be of type %s, but got %s", i, paramType, argumentVisitExpr.TypeOf), argument.Pos())
+				v.addError(
+					fmt.Sprintf(
+						"argument %d must be of type %s, but got %s",
+						i,
+						paramType,
+						argumentVisitExpr.TypeOf,
+					),
+					argument.Pos(),
+				)
 				isOk = false
 				continue
 			}

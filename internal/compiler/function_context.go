@@ -16,7 +16,14 @@ type FunctionContext struct {
 }
 
 func NewFunctionContext(parent Context, returnType *ast.Type) *FunctionContext {
-	return &FunctionContext{parent: parent, variables: make(map[string]Variable), upvarsMap: make(map[string]Upvar), currentVarSlot: 0, currentUpvarSlot: 0, returnType: returnType}
+	return &FunctionContext{
+		parent:           parent,
+		variables:        make(map[string]Variable),
+		upvarsMap:        make(map[string]Upvar),
+		currentVarSlot:   0,
+		currentUpvarSlot: 0,
+		returnType:       returnType,
+	}
 }
 
 func CastFunctionContext(context Context) *FunctionContext {

@@ -9,5 +9,9 @@ type FunctionInstance struct {
 }
 
 func NewFunctionInstance(functionProto *compiler.FunctionProto) *FunctionInstance {
-	return &FunctionInstance{numLocals: functionProto.NumLocals(), constants: functionProto.Constants(), upvars: functionProto.Upvars()}
+	return &FunctionInstance{
+		numLocals: functionProto.NumLocals(),
+		constants: functionProto.Constants(),
+		upvars:    functionProto.Upvars(),
+	}
 }

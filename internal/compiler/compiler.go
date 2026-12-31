@@ -65,5 +65,8 @@ func (c *Compiler) CompileREPLChunk(program *ast.Program) (*CompileResult, []com
 		return nil, c.instructionsVisitor.errors
 	}
 	moduleProto := c.instructionsVisitor.EmitModuleProto()
-	return &CompileResult{ModuleProto: *moduleProto, GlobalTable: c.instructionsVisitor.globalTable}, nil
+	return &CompileResult{
+		ModuleProto: *moduleProto,
+		GlobalTable: c.instructionsVisitor.globalTable,
+	}, nil
 }

@@ -12,7 +12,13 @@ type ModuleContext struct {
 }
 
 func NewModuleContext() *ModuleContext {
-	return &ModuleContext{currentVarSlot: 0, variables: make(map[string]Variable), returnType: ast.TypeInt(), instructions: make([]Instruction, 0), constants: make([]Value, 0)}
+	return &ModuleContext{
+		currentVarSlot: 0,
+		variables:      make(map[string]Variable),
+		returnType:     ast.TypeInt(),
+		instructions:   make([]Instruction, 0),
+		constants:      make([]Value, 0),
+	}
 }
 
 func CastModuleContext(context Context) *ModuleContext {

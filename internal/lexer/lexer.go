@@ -443,7 +443,12 @@ func isIdentContinue(ch byte) bool {
 }
 
 func isOperatorStart(ch byte) bool {
-	return ch == '+' || ch == '-' || ch == '*' || ch == '/' || ch == '=' || ch == '!' || ch == '>' || ch == '<' || ch == '&' || ch == '|' || ch == '.'
+	return ch == '+' || ch == '-' || ch == '*' || ch == '/' || ch == '=' || ch == '!' ||
+		ch == '>' ||
+		ch == '<' ||
+		ch == '&' ||
+		ch == '|' ||
+		ch == '.'
 }
 
 func isOperatorContinue(ch byte) bool {

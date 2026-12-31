@@ -57,7 +57,10 @@ func BuildFunctionProto(context Context) *FunctionProto {
 	numLocals := functionContext.currentVarSlot
 	upvars := []UpvarDesc{}
 	for _, upvar := range functionContext.upvarsMap {
-		upvars = append(upvars, UpvarDesc{SlotInParent: upvar.SlotInParent, IsFromParent: upvar.IsFromParent})
+		upvars = append(
+			upvars,
+			UpvarDesc{SlotInParent: upvar.SlotInParent, IsFromParent: upvar.IsFromParent},
+		)
 	}
 	return &FunctionProto{
 		numLocals:    numLocals,

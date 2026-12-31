@@ -14,7 +14,10 @@ func NewGlobalTable() *GlobalTable {
 
 func (g *GlobalTable) DefineVariable(name string, mutable bool, typeOf *ast.Type) int {
 	slot := len(g.variables)
-	g.variables = append(g.variables, Variable{Name: name, Slot: slot, Mutable: mutable, TypeOf: typeOf})
+	g.variables = append(
+		g.variables,
+		Variable{Name: name, Slot: slot, Mutable: mutable, TypeOf: typeOf},
+	)
 	g.ids[name] = slot
 	return slot
 }
