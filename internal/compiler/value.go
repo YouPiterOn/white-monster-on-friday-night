@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"youpiteron.dev/white-monster-on-friday-night/internal/api"
-	"youpiteron.dev/white-monster-on-friday-night/internal/ast"
 )
 
 type ValueType int
@@ -80,15 +79,15 @@ func NewArrayValue(elements []Value) Value {
 	return Value{TypeOf: VAL_ARRAY, Array: elements}
 }
 
-func DefaultValue(typeOf *ast.Type) Value {
-	switch typeOf.Type {
-	case ast.TYPE_INT:
+func DefaultValue(typeOf *Type) Value {
+	switch typeOf.PrimitiveType {
+	case TYPE_INT:
 		return NewIntValue(0)
-	case ast.TYPE_BOOL:
+	case TYPE_BOOL:
 		return NewBoolValue(false)
-	case ast.TYPE_NULL:
+	case TYPE_NULL:
 		return NewNullValue()
-	case ast.TYPE_ARRAY:
+	case TYPE_ARRAY:
 		return NewArrayValue([]Value{})
 	}
 	panic(fmt.Sprintf("invalid type %v", typeOf))

@@ -10,7 +10,7 @@ import (
 
 type VisitExprResult struct {
 	Reg    int
-	TypeOf *ast.Type
+	TypeOf *Type
 }
 
 func CastVisitExprResult(result any) (*VisitExprResult, bool) {
@@ -90,7 +90,7 @@ func (v *InstructionsVisitor) resetReg() int {
 	return reg
 }
 
-func (v *InstructionsVisitor) enterFunctionContext(returnType *ast.Type) {
+func (v *InstructionsVisitor) enterFunctionContext(returnType *Type) {
 	v.context = NewFunctionContext(v.context, returnType)
 }
 
@@ -297,7 +297,7 @@ func (v *InstructionsVisitor) VisitIntLiteral(n *ast.IntLiteral) any {
 	reg := v.nextReg()
 	constIndex := v.context.AddConstant(NewIntValue(n.Value))
 	v.context.AddInstruction(InstrLoadConst(reg, constIndex))
-	return &VisitExprResult{Reg: reg, TypeOf: ast.TypeInt()}
+	return &VisitExprResult{Reg: reg, TypeOf: TypeInt()}
 }
 
 func (v *InstructionsVisitor) VisitFloatLiteral(n *ast.FloatLiteral) any {
@@ -307,7 +307,7 @@ func (v *InstructionsVisitor) VisitFloatLiteral(n *ast.FloatLiteral) any {
 	reg := v.nextReg()
 	constIndex := v.context.AddConstant(NewFloatValue(n.Value))
 	v.context.AddInstruction(InstrLoadConst(reg, constIndex))
-	return &VisitExprResult{Reg: reg, TypeOf: ast.TypeFloat()}
+	return &VisitExprResult{Reg: reg, TypeOf: TypeFloat()}
 }
 
 func (v *InstructionsVisitor) VisitStringLiteral(n *ast.StringLiteral) any {
@@ -317,7 +317,7 @@ func (v *InstructionsVisitor) VisitStringLiteral(n *ast.StringLiteral) any {
 	reg := v.nextReg()
 	constIndex := v.context.AddConstant(NewStringValue(n.Value))
 	v.context.AddInstruction(InstrLoadConst(reg, constIndex))
-	return &VisitExprResult{Reg: reg, TypeOf: ast.TypeString()}
+	return &VisitExprResult{Reg: reg, TypeOf: TypeString()}
 }
 
 func (v *InstructionsVisitor) VisitBoolLiteral(n *ast.BoolLiteral) any {
@@ -327,7 +327,7 @@ func (v *InstructionsVisitor) VisitBoolLiteral(n *ast.BoolLiteral) any {
 	reg := v.nextReg()
 	constIndex := v.context.AddConstant(NewBoolValue(n.Value))
 	v.context.AddInstruction(InstrLoadConst(reg, constIndex))
-	return &VisitExprResult{Reg: reg, TypeOf: ast.TypeBool()}
+	return &VisitExprResult{Reg: reg, TypeOf: TypeBool()}
 }
 
 func (v *InstructionsVisitor) VisitNullLiteral(n *ast.NullLiteral) any {
@@ -337,7 +337,7 @@ func (v *InstructionsVisitor) VisitNullLiteral(n *ast.NullLiteral) any {
 	reg := v.nextReg()
 	constIndex := v.context.AddConstant(NewNullValue())
 	v.context.AddInstruction(InstrLoadConst(reg, constIndex))
-	return &VisitExprResult{Reg: reg, TypeOf: ast.TypeNull()}
+	return &VisitExprResult{Reg: reg, TypeOf: TypeNull()}
 }
 
 func (v *InstructionsVisitor) VisitArrayLiteral(n *ast.ArrayLiteral) any {
@@ -345,7 +345,7 @@ func (v *InstructionsVisitor) VisitArrayLiteral(n *ast.ArrayLiteral) any {
 		return nil
 	}
 	elements := []int{}
-	var typeOf *ast.Type
+	var typeOf *Type
 	for _, element := range n.Elements {
 		elementResult := element.Visit(v)
 		elementVisitExpr, ok := CastVisitExprResult(elementResult)
@@ -369,7 +369,7 @@ func (v *InstructionsVisitor) VisitArrayLiteral(n *ast.ArrayLiteral) any {
 	}
 	reg := v.nextReg()
 	v.context.AddInstruction(InstrMakeArray(reg, elements))
-	return &VisitExprResult{Reg: reg, TypeOf: ast.TypeArrayOf(typeOf)}
+	return &VisitExprResult{Reg: reg, TypeOf: TypeArrayOf(typeOf)}
 }
 
 func (v *InstructionsVisitor) VisitIdentifier(n *ast.Identifier) any {
@@ -386,7 +386,7 @@ func (v *InstructionsVisitor) VisitIdentifier(n *ast.Identifier) any {
 		}
 	}
 	reg := v.nextReg()
-	var typeOf *ast.Type
+	var typeOf *Type
 	if localVar != nil {
 		v.context.AddInstruction(InstrLoadVar(reg, localVar.Slot))
 		typeOf = localVar.TypeOf
@@ -431,7 +431,7 @@ func (v *InstructionsVisitor) VisitBinaryExpr(n *ast.BinaryExpr) any {
 func (v *InstructionsVisitor) VisitParam(n *ast.Param) any {
 	typeOf := n.TypeOf
 	if n.Vararg {
-		typeOf = ast.TypeArrayOf(typeOf)
+		typeOf = TypeArrayOf(typeOf)
 	}
 	v.context.AddParam(typeOf)
 	v.context.DefineVariable(n.Name, false, typeOf)
@@ -445,11 +445,11 @@ func (v *InstructionsVisitor) VisitFunction(n *ast.Function) any {
 		return nil
 	}
 
-	params := make([]*ast.Type, len(n.Params))
+	params := make([]*Type, len(n.Params))
 	for i, param := range n.Params {
 		params[i] = param.TypeOf
 	}
-	typeOf := ast.TypeFunction(&ast.FuncSignature{
+	typeOf := TypeFunction(&ast.FuncSignature{
 		CallArgs:   params,
 		ReturnType: n.ReturnType,
 		Vararg:     n.Vararg,
@@ -553,14 +553,14 @@ func (v *InstructionsVisitor) VisitIndexExpr(n *ast.IndexExpr) any {
 		return nil
 	}
 
-	if arrayVisitExpr.TypeOf.Type != ast.TYPE_ARRAY {
+	if arrayVisitExpr.TypeOf.Type != Type_ARRAY {
 		v.addError(
 			fmt.Sprintf("expression must be of type array, but got %s", arrayVisitExpr.TypeOf),
 			n.Array.Pos(),
 		)
 		return nil
 	}
-	if !indexVisitExpr.TypeOf.IsEqual(ast.TypeInt()) {
+	if !indexVisitExpr.TypeOf.IsEqual(TypeInt()) {
 		v.addError(
 			fmt.Sprintf("index must be of type int, but got %s", indexVisitExpr.TypeOf),
 			n.Index.Pos(),
@@ -587,7 +587,7 @@ func (v *InstructionsVisitor) VisitIf(n *ast.If) any {
 	if !ok {
 		return nil
 	}
-	if !conditionVisitExpr.TypeOf.IsEqual(ast.TypeBool()) {
+	if !conditionVisitExpr.TypeOf.IsEqual(TypeBool()) {
 		v.addError(
 			fmt.Sprintf("condition must be of type bool, but got %s", conditionVisitExpr.TypeOf),
 			n.Condition.Pos(),
@@ -620,7 +620,7 @@ func (v *InstructionsVisitor) VisitIf(n *ast.If) any {
 
 func (v *InstructionsVisitor) handleArgsWithoutVararg(
 	arguments []ast.Expression,
-	callArgs []*ast.Type,
+	callArgs []*Type,
 ) ([]int, bool) {
 	args := []int{}
 	isOk := true
@@ -655,7 +655,7 @@ func (v *InstructionsVisitor) handleArgsWithoutVararg(
 
 func (v *InstructionsVisitor) handleArgsWithVararg(
 	arguments []ast.Expression,
-	callArgs []*ast.Type,
+	callArgs []*Type,
 ) ([]int, bool) {
 	args := []int{}
 	isOk := true
@@ -756,11 +756,11 @@ func (v *InstructionsVisitor) handleArgsWithVararg(
 	return args, isOk
 }
 
-func typecheck(actual *ast.Type, expected ...*ast.Type) bool {
+func typecheck(actual *Type, expected ...*Type) bool {
 	if slices.ContainsFunc(expected, actual.IsEqual) {
 		return true
 	}
-	if slices.ContainsFunc(expected, ast.TypeAny().IsEqual) {
+	if slices.ContainsFunc(expected, TypeAny().IsEqual) {
 		return true
 	}
 	return false

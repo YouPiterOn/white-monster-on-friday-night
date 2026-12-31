@@ -1,7 +1,5 @@
 package compiler
 
-import "youpiteron.dev/white-monster-on-friday-night/internal/ast"
-
 type GlobalTable struct {
 	ids       map[string]int
 	variables []Variable
@@ -12,7 +10,7 @@ func NewGlobalTable() *GlobalTable {
 	return &GlobalTable{ids: make(map[string]int), variables: make([]Variable, 0)}
 }
 
-func (g *GlobalTable) DefineVariable(name string, mutable bool, typeOf *ast.Type) int {
+func (g *GlobalTable) DefineVariable(name string, mutable bool, typeOf *Type) int {
 	slot := len(g.variables)
 	g.variables = append(
 		g.variables,
