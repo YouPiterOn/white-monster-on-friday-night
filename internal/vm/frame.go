@@ -2,13 +2,16 @@ package vm
 
 import "youpiteron.dev/white-monster-on-friday-night/internal/compiler"
 
+// Frame is a stack frame for a function call
 type Frame struct {
 	constants []compiler.Value
 	upvalues  []*compiler.UpvalueCell
 	locals    []compiler.Value
 	registers []compiler.Value
-	ip        int
-	retval    *compiler.Value
+	// instruction pointer, index of the next instruction to execute
+	ip int
+	// return value of the frame
+	retval *compiler.Value
 }
 
 func NewFrame(proto compiler.Proto, upvalues []*compiler.UpvalueCell) *Frame {

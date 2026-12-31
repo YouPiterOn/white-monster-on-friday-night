@@ -153,11 +153,12 @@ func (v *VM) runInstructions(instructions []compiler.Instruction) *compiler.Valu
 		frame.AdvanceIp()
 	}
 	var retval *compiler.Value = &compiler.Value{TypeOf: compiler.VAL_NULL}
-	if v.currentFrame().retval != nil {
-		*retval = *v.currentFrame().retval
-		v.currentFrame().retval = nil
+	var frame *Frame = v.currentFrame()
+	if frame.retval != nil {
+		*retval = *frame.retval
+		frame.retval = nil
 	}
-	v.currentFrame().SetIp(0)
+	frame.SetIp(0)
 	return retval
 }
 
