@@ -28,6 +28,17 @@ func makeToken(
 	}
 }
 
+func castAndAssertTypeIdentifier(t *testing.T, expr any, name string) *TypeIdentifier {
+	typeIdentifier, ok := expr.(*TypeIdentifier)
+	if !ok {
+		t.Fatalf("expected TypeIdentifier, got %T", expr)
+	}
+	if typeIdentifier.Name != name {
+		t.Fatalf("expected TypeIdentifier name '%s', got '%s'", name, typeIdentifier.Name)
+	}
+	return typeIdentifier
+}
+
 // ---------- ParseDeclaration Tests ----------
 
 func TestParseDeclaration_VarWithTypeAndValue(t *testing.T) {
@@ -56,9 +67,8 @@ func TestParseDeclaration_VarWithTypeAndValue(t *testing.T) {
 	if !decl.IsTyped {
 		t.Error("expected IsTyped to be true")
 	}
-	if decl.TypeOf != TypeInt() {
-		t.Errorf("expected TypeOf to be TypeInt, got %v", decl.TypeOf)
-	}
+	castAndAssertTypeIdentifier(t, decl.TypeOf, "int")
+
 	if decl.Identifier.Name != "x" {
 		t.Errorf("expected identifier name 'x', got '%s'", decl.Identifier.Name)
 	}
@@ -117,9 +127,7 @@ func TestParseDeclaration_VarWithoutValue(t *testing.T) {
 	if decl.Value != nil {
 		t.Error("expected Value to be nil")
 	}
-	if decl.TypeOf != TypeBool() {
-		t.Errorf("expected TypeOf to be TypeBool, got %v", decl.TypeOf)
-	}
+	castAndAssertTypeIdentifier(t, decl.TypeOf, "bool")
 }
 
 func TestParseDeclaration_MissingIdentifier(t *testing.T) {
@@ -175,9 +183,7 @@ func TestParseFunction_Basic(t *testing.T) {
 	if len(fn.Params) != 1 {
 		t.Errorf("expected 1 parameter, got %d", len(fn.Params))
 	}
-	if fn.ReturnType != TypeInt() {
-		t.Errorf("expected return type TypeInt, got %v", fn.ReturnType)
-	}
+	castAndAssertTypeIdentifier(t, fn.ReturnType, "int")
 }
 
 // ---------- ParseReturn Tests ----------
@@ -447,9 +453,7 @@ func TestParseParam_Basic(t *testing.T) {
 	if param.Name != "x" {
 		t.Errorf("expected parameter name 'x', got '%s'", param.Name)
 	}
-	if param.TypeOf != TypeInt() {
-		t.Errorf("expected type TypeInt, got %v", param.TypeOf)
-	}
+	castAndAssertTypeIdentifier(t, param.TypeOf, "int")
 }
 
 // ---------- ParseBody Tests ----------
