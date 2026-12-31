@@ -2,7 +2,6 @@ package compiler
 
 import (
 	"fmt"
-	"slices"
 
 	"youpiteron.dev/white-monster-on-friday-night/internal/ast"
 	"youpiteron.dev/white-monster-on-friday-night/internal/common"
@@ -17,11 +16,24 @@ func CastVisitExprResult(result any) (*VisitExprResult, bool) {
 	if result == nil {
 		return nil, false
 	}
-	resultVisitExpr, ok := result.(*VisitExprResult)
-	if !ok {
-		panic(fmt.Sprintf("COMPILER ERROR: result %v is not a VisitExprResult", resultVisitExpr))
+	return common.CastOrPanic[VisitExprResult](
+		result,
+		fmt.Sprintf("COMPILER ERROR: result %v is not a VisitExprResult", result),
+	), true
+}
+
+type VisitTypeExprResult struct {
+	TypeOf *Type
+}
+
+func CastVisitTypeExprResult(result any) (*VisitTypeExprResult, bool) {
+	if result == nil {
+		return nil, false
 	}
-	return resultVisitExpr, true
+	return common.CastOrPanic[VisitTypeExprResult](
+		result,
+		fmt.Sprintf("COMPILER ERROR: result %v is not a VisitTypeExprResult", result),
+	), true
 }
 
 type InstructionsVisitor struct {
@@ -128,21 +140,32 @@ func (v *InstructionsVisitor) VisitDeclaration(n *ast.Declaration) any {
 		)
 		return nil
 	}
+
+	var declarationType *VisitTypeExprResult
+	if n.IsTyped {
+		rawDeclarationType := n.TypeOf.Visit(v)
+		declarationType, ok = CastVisitTypeExprResult(rawDeclarationType)
+		if !ok {
+			return nil
+		}
+	}
+
+	// Declaration with a defined value
 	if n.Value != nil {
-		result := n.Value.Visit(v)
-		resultVisitExpr, ok := CastVisitExprResult(result)
+		rawDeclarationValue := n.Value.Visit(v)
+		declarationValue, ok := CastVisitExprResult(rawDeclarationValue)
 		if !ok {
 			return nil
 		}
 
 		if n.IsTyped {
-			if !resultVisitExpr.TypeOf.IsEqual(n.TypeOf) {
+			if !declarationValue.TypeOf.IsSubtypeOf(declarationType.TypeOf) {
 				v.addError(
 					fmt.Sprintf(
 						"variable %s is of type %s, but declaration is of type %s",
 						n.Identifier.Name,
-						resultVisitExpr.TypeOf,
-						n.TypeOf,
+						declarationValue.TypeOf,
+						declarationType.TypeOf,
 					),
 					n.Identifier.Pos(),
 				)
@@ -150,35 +173,37 @@ func (v *InstructionsVisitor) VisitDeclaration(n *ast.Declaration) any {
 			}
 		}
 
-		slot := v.context.DefineVariable(n.Identifier.Name, n.IsMutable, resultVisitExpr.TypeOf)
+		slot := v.context.DefineVariable(n.Identifier.Name, n.IsMutable, declarationValue.TypeOf)
 
-		v.context.AddInstruction(InstrStoreVar(resultVisitExpr.Reg, slot))
-	} else {
-		if !n.IsTyped {
-			v.addError(
-				fmt.Sprintf(
-					"type is required for declaration of variable %s with default value",
-					n.Identifier.Name,
-				),
-				n.Identifier.Pos(),
-			)
-			return nil
-		}
-		if !n.IsMutable {
-			v.addError(
-				fmt.Sprintf("constant %s must have a value", n.Identifier.Name),
-				n.Identifier.Pos(),
-			)
-			return nil
-		}
-		defaultValue := DefaultValue(n.TypeOf)
-		constIndex := v.context.AddConstant(defaultValue)
-		slot := v.context.DefineVariable(n.Identifier.Name, n.IsMutable, n.TypeOf)
-
-		reg := v.nextReg()
-		v.context.AddInstruction(InstrLoadConst(reg, constIndex))
-		v.context.AddInstruction(InstrStoreVar(reg, slot))
+		v.context.AddInstruction(InstrStoreVar(declarationValue.Reg, slot))
+		return nil
 	}
+
+	// Declaration with a default value
+	if !n.IsTyped {
+		v.addError(
+			fmt.Sprintf(
+				"type is required for declaration of variable %s with default value",
+				n.Identifier.Name,
+			),
+			n.Identifier.Pos(),
+		)
+		return nil
+	}
+	if !n.IsMutable {
+		v.addError(
+			fmt.Sprintf("constant %s must have a value", n.Identifier.Name),
+			n.Identifier.Pos(),
+		)
+		return nil
+	}
+	defaultValue := DefaultValue(declarationType.TypeOf)
+	constIndex := v.context.AddConstant(defaultValue)
+	slot := v.context.DefineVariable(n.Identifier.Name, n.IsMutable, declarationType.TypeOf)
+
+	reg := v.nextReg()
+	v.context.AddInstruction(InstrLoadConst(reg, constIndex))
+	v.context.AddInstruction(InstrStoreVar(reg, slot))
 
 	return nil
 }
@@ -193,12 +218,13 @@ func (v *InstructionsVisitor) VisitAssignment(n *ast.Assignment) any {
 			return nil
 		}
 	}
-	result := n.Value.Visit(v)
-	resultVisitExpr, ok := CastVisitExprResult(result)
+	rawAssignmentValue := n.Value.Visit(v)
+	assignmentValue, ok := CastVisitExprResult(rawAssignmentValue)
 	if !ok {
 		return nil
 	}
 
+	// Assignment to a local variable
 	if localVar != nil {
 		if !localVar.Mutable {
 			v.addError(
@@ -207,19 +233,21 @@ func (v *InstructionsVisitor) VisitAssignment(n *ast.Assignment) any {
 			)
 			return nil
 		}
-		if !resultVisitExpr.TypeOf.IsEqual(localVar.TypeOf) {
+		if !assignmentValue.TypeOf.IsSubtypeOf(localVar.TypeOf) {
 			v.addError(
 				fmt.Sprintf(
 					"variable %s is of type %s, but assignment is of type %s",
 					n.Identifier.Name,
 					localVar.TypeOf,
-					resultVisitExpr.TypeOf,
+					assignmentValue.TypeOf,
 				),
 				n.Identifier.Pos(),
 			)
 			return nil
 		}
-		v.context.AddInstruction(InstrStoreVar(resultVisitExpr.Reg, localVar.Slot))
+		v.context.AddInstruction(InstrStoreVar(assignmentValue.Reg, localVar.Slot))
+
+		// Assignment to an upvar
 	} else if upvar != nil {
 		if !upvar.Mutable {
 			v.addError(
@@ -228,19 +256,21 @@ func (v *InstructionsVisitor) VisitAssignment(n *ast.Assignment) any {
 			)
 			return nil
 		}
-		if !resultVisitExpr.TypeOf.IsEqual(upvar.TypeOf) {
+		if !assignmentValue.TypeOf.IsSubtypeOf(upvar.TypeOf) {
 			v.addError(
 				fmt.Sprintf(
 					"variable %s is of type %s, but assignment is of type %s",
 					n.Identifier.Name,
 					upvar.TypeOf,
-					resultVisitExpr.TypeOf,
+					assignmentValue.TypeOf,
 				),
 				n.Identifier.Pos(),
 			)
 			return nil
 		}
-		v.context.AddInstruction(InstrAssignUpvar(resultVisitExpr.Reg, upvar.LocalSlot))
+		v.context.AddInstruction(InstrAssignUpvar(assignmentValue.Reg, upvar.LocalSlot))
+
+		// Assignment to a global variable
 	} else if globalVar != nil {
 		if !globalVar.Mutable {
 			v.addError(
@@ -249,20 +279,20 @@ func (v *InstructionsVisitor) VisitAssignment(n *ast.Assignment) any {
 			)
 			return nil
 		}
-		if !resultVisitExpr.TypeOf.IsEqual(globalVar.TypeOf) {
+		if !assignmentValue.TypeOf.IsSubtypeOf(globalVar.TypeOf) {
 			v.addError(
 				fmt.Sprintf(
 					"variable %s is of type %s, but assignment is of type %s",
 					n.Identifier.Name,
 					globalVar.TypeOf,
-					resultVisitExpr.TypeOf,
+					assignmentValue.TypeOf,
 				),
 				n.Identifier.Pos(),
 			)
 			return nil
 		}
 
-		v.context.AddInstruction(InstrAssignGlobal(resultVisitExpr.Reg, globalVar.Slot))
+		v.context.AddInstruction(InstrAssignGlobal(assignmentValue.Reg, globalVar.Slot))
 	}
 
 	return nil
@@ -275,7 +305,7 @@ func (v *InstructionsVisitor) VisitReturn(n *ast.Return) any {
 		return nil
 	}
 	returnType := v.context.ReturnType()
-	if !resultVisitExpr.TypeOf.IsEqual(returnType) {
+	if !resultVisitExpr.TypeOf.IsSubtypeOf(returnType) {
 		v.addError(
 			fmt.Sprintf(
 				"return value must be of type %s, but got %s",
@@ -355,7 +385,7 @@ func (v *InstructionsVisitor) VisitArrayLiteral(n *ast.ArrayLiteral) any {
 		elements = append(elements, elementVisitExpr.Reg)
 		if typeOf == nil {
 			typeOf = elementVisitExpr.TypeOf
-		} else if !typeOf.IsEqual(elementVisitExpr.TypeOf) {
+		} else if !typeOf.IsSubtypeOf(elementVisitExpr.TypeOf) {
 			v.addError(
 				fmt.Sprintf(
 					"array elements must be of type %s, but got %s",
@@ -429,9 +459,15 @@ func (v *InstructionsVisitor) VisitBinaryExpr(n *ast.BinaryExpr) any {
 }
 
 func (v *InstructionsVisitor) VisitParam(n *ast.Param) any {
-	typeOf := n.TypeOf
+	rawParamType := n.TypeOf.Visit(v)
+	paramType, ok := CastVisitTypeExprResult(rawParamType)
+	if !ok {
+		return nil
+	}
+
+	typeOf := paramType.TypeOf
 	if n.Vararg {
-		typeOf = TypeArrayOf(typeOf)
+		typeOf = TypeArrayOf(paramType.TypeOf)
 	}
 	v.context.AddParam(typeOf)
 	v.context.DefineVariable(n.Name, false, typeOf)
@@ -446,17 +482,30 @@ func (v *InstructionsVisitor) VisitFunction(n *ast.Function) any {
 	}
 
 	params := make([]*Type, len(n.Params))
+
 	for i, param := range n.Params {
-		params[i] = param.TypeOf
+		rawParamType := param.TypeOf.Visit(v)
+		paramType, ok := CastVisitTypeExprResult(rawParamType)
+		if !ok {
+			return nil
+		}
+		params[i] = paramType.TypeOf
 	}
-	typeOf := TypeFunction(&ast.FuncSignature{
+
+	rawReturnType := n.ReturnType.Visit(v)
+	returnType, ok := CastVisitTypeExprResult(rawReturnType)
+	if !ok {
+		return nil
+	}
+
+	typeOf := TypeFunction(&FuncSignature{
 		CallArgs:   params,
-		ReturnType: n.ReturnType,
+		ReturnType: returnType.TypeOf,
 		Vararg:     n.Vararg,
 	})
 	slot := v.context.DefineVariable(n.Name, false, typeOf)
 
-	v.enterFunctionContext(n.ReturnType)
+	v.enterFunctionContext(returnType.TypeOf)
 
 	for _, param := range n.Params {
 		param.Visit(v)
@@ -553,14 +602,14 @@ func (v *InstructionsVisitor) VisitIndexExpr(n *ast.IndexExpr) any {
 		return nil
 	}
 
-	if arrayVisitExpr.TypeOf.Type != Type_ARRAY {
+	if arrayVisitExpr.TypeOf.PrimitiveType != TYPE_ARRAY {
 		v.addError(
 			fmt.Sprintf("expression must be of type array, but got %s", arrayVisitExpr.TypeOf),
 			n.Array.Pos(),
 		)
 		return nil
 	}
-	if !indexVisitExpr.TypeOf.IsEqual(TypeInt()) {
+	if indexVisitExpr.TypeOf.PrimitiveType != TYPE_INT {
 		v.addError(
 			fmt.Sprintf("index must be of type int, but got %s", indexVisitExpr.TypeOf),
 			n.Index.Pos(),
@@ -587,7 +636,7 @@ func (v *InstructionsVisitor) VisitIf(n *ast.If) any {
 	if !ok {
 		return nil
 	}
-	if !conditionVisitExpr.TypeOf.IsEqual(TypeBool()) {
+	if conditionVisitExpr.TypeOf.PrimitiveType != TYPE_BOOL {
 		v.addError(
 			fmt.Sprintf("condition must be of type bool, but got %s", conditionVisitExpr.TypeOf),
 			n.Condition.Pos(),
@@ -616,6 +665,22 @@ func (v *InstructionsVisitor) VisitIf(n *ast.If) any {
 		v.context.SetInstruction(elseBodyIndex, InstrJump(endElseTarget))
 	}
 	return nil
+}
+
+func (v *InstructionsVisitor) VisitObjectDeclaration(n *ast.ObjectDeclaration) any {
+	panic("not implemented")
+}
+
+func (v *InstructionsVisitor) VisitTypeDeclaration(n *ast.TypeDeclaration) any {
+	panic("not implemented")
+}
+
+func (v *InstructionsVisitor) VisitTypeProperty(n *ast.TypeProperty) any {
+	panic("not implemented")
+}
+
+func (v *InstructionsVisitor) VisitTypeIdentifier(n *ast.TypeIdentifier) any {
+	panic("not implemented")
 }
 
 func (v *InstructionsVisitor) handleArgsWithoutVararg(
@@ -757,11 +822,10 @@ func (v *InstructionsVisitor) handleArgsWithVararg(
 }
 
 func typecheck(actual *Type, expected ...*Type) bool {
-	if slices.ContainsFunc(expected, actual.IsEqual) {
-		return true
-	}
-	if slices.ContainsFunc(expected, TypeAny().IsEqual) {
-		return true
+	for _, expectedType := range expected {
+		if actual.IsSubtypeOf(expectedType) {
+			return true
+		}
 	}
 	return false
 }
