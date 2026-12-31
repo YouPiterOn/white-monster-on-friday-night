@@ -12,7 +12,13 @@ type ModuleContext struct {
 }
 
 func NewModuleContext() *ModuleContext {
-	return &ModuleContext{currentVarSlot: 0, variables: make(map[string]Variable), returnType: ast.TypeInt(), instructions: make([]Instruction, 0), constants: make([]Value, 0)}
+	return &ModuleContext{
+		currentVarSlot: 0,
+		variables:      make(map[string]Variable),
+		returnType:     ast.TypeInt(),
+		instructions:   make([]Instruction, 0),
+		constants:      make([]Value, 0),
+	}
 }
 
 func CastModuleContext(context Context) *ModuleContext {
@@ -29,14 +35,31 @@ func (c *ModuleContext) ImplementContextInterface() Context {
 
 func (c *ModuleContext) DefineVariable(name string, mutable bool, typeOf *ast.Type) int {
 	slot := c.currentVarSlot
-	c.variables[name] = Variable{Name: name, Slot: slot, Mutable: mutable, TypeOf: typeOf, FuncSignature: nil}
+	c.variables[name] = Variable{
+		Name:          name,
+		Slot:          slot,
+		Mutable:       mutable,
+		TypeOf:        typeOf,
+		FuncSignature: nil,
+	}
 	c.currentVarSlot++
 	return slot
 }
 
-func (c *ModuleContext) DefineFunctionVariable(name string, mutable bool, typeOf *ast.Type, funcSignature *FuncSignature) int {
+func (c *ModuleContext) DefineFunctionVariable(
+	name string,
+	mutable bool,
+	typeOf *ast.Type,
+	funcSignature *FuncSignature,
+) int {
 	slot := c.currentVarSlot
-	c.variables[name] = Variable{Name: name, Slot: slot, Mutable: mutable, TypeOf: typeOf, FuncSignature: funcSignature}
+	c.variables[name] = Variable{
+		Name:          name,
+		Slot:          slot,
+		Mutable:       mutable,
+		TypeOf:        typeOf,
+		FuncSignature: funcSignature,
+	}
 	c.currentVarSlot++
 	return slot
 }

@@ -180,5 +180,11 @@ type Token struct {
 }
 
 func (t Token) String() string {
-	return fmt.Sprintf("Token{Lexeme: %s, Kind: %s, Subkind: %v, Pos: %v}", t.Lexeme, t.Kind, t.Subkind, t.Pos)
+	return fmt.Sprintf(
+		"Token{Lexeme: %s, Kind: %s, Subkind: %v, Pos: %v}",
+		t.Lexeme,
+		t.Kind,
+		t.Subkind,
+		t.Pos,
+	)
 }

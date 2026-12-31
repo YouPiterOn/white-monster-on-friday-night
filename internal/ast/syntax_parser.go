@@ -94,11 +94,14 @@ func (p *Parser) ParseStatement() Statement {
 		return p.ParseReturn()
 	}
 
-	if t.Kind == lexer.Keyword && (t.Subkind == lexer.KeywordVar || t.Subkind == lexer.KeywordConst) {
+	if t.Kind == lexer.Keyword &&
+		(t.Subkind == lexer.KeywordVar || t.Subkind == lexer.KeywordConst) {
 		return p.ParseDeclaration()
 	}
 
-	if t.Kind == lexer.Identifier && t.Subkind == lexer.IdentifierName && next != nil && next.Kind == lexer.Punctuator && next.Subkind == lexer.Assign {
+	if t.Kind == lexer.Identifier && t.Subkind == lexer.IdentifierName && next != nil &&
+		next.Kind == lexer.Punctuator &&
+		next.Subkind == lexer.Assign {
 		return p.ParseAssignment()
 	}
 
@@ -199,7 +202,14 @@ func (p *Parser) ParseFunction() Statement {
 	}
 	body := p.ParseBody()
 
-	return &Function{Name: idTok.Lexeme, Params: params, Vararg: vararg, Body: body, ReturnType: returnType, PosAt: kw.Pos}
+	return &Function{
+		Name:       idTok.Lexeme,
+		Params:     params,
+		Vararg:     vararg,
+		Body:       body,
+		ReturnType: returnType,
+		PosAt:      kw.Pos,
+	}
 }
 
 func (p *Parser) ParseParam() *Param {
@@ -299,7 +309,10 @@ func (p *Parser) ParseDeclaration() *Declaration {
 
 	specifier := kw.Subkind.(lexer.KeywordSubkind)
 	if specifier != lexer.KeywordVar && specifier != lexer.KeywordConst {
-		p.addError(fmt.Sprintf("expected 'var' or 'const' but got %v(%v)", kw.Kind, kw.Subkind), kw.Pos)
+		p.addError(
+			fmt.Sprintf("expected 'var' or 'const' but got %v(%v)", kw.Kind, kw.Subkind),
+			kw.Pos,
+		)
 		return nil
 	}
 	isMutable := specifier == lexer.KeywordVar
@@ -426,7 +439,12 @@ func (p *Parser) ParseLogicalOrExpr(isStatement bool) Expression {
 			return nil
 		}
 
-		left = &BinaryExpr{Left: left, Operator: lexer.OperatorOr, Right: right, IsStatement: isStatement}
+		left = &BinaryExpr{
+			Left:        left,
+			Operator:    lexer.OperatorOr,
+			Right:       right,
+			IsStatement: isStatement,
+		}
 	}
 
 	return left
@@ -745,7 +763,8 @@ func (p *Parser) ParseArrayLiteral(isStatement bool) *ArrayLiteral {
 		}
 		elements = append(elements, element)
 		commaTok := p.peek(0)
-		if commaTok == nil || !(commaTok.Kind == lexer.Punctuator && commaTok.Subkind == lexer.Comma) {
+		if commaTok == nil ||
+			!(commaTok.Kind == lexer.Punctuator && commaTok.Subkind == lexer.Comma) {
 			break
 		}
 		p.eat()
@@ -790,7 +809,8 @@ func (p *Parser) ParseCallExpr() *CallExpr {
 		}
 		arguments = append(arguments, argument)
 		commaTok := p.peek(0)
-		if commaTok == nil || !(commaTok.Kind == lexer.Punctuator && commaTok.Subkind == lexer.Comma) {
+		if commaTok == nil ||
+			!(commaTok.Kind == lexer.Punctuator && commaTok.Subkind == lexer.Comma) {
 			break
 		}
 		p.eat()

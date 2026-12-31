@@ -7,7 +7,12 @@ import (
 	"youpiteron.dev/white-monster-on-friday-night/internal/lexer"
 )
 
-func makeToken(lexeme string, kind lexer.TokenKind, subkind any, offset, line, col int) lexer.Token {
+func makeToken(
+	lexeme string,
+	kind lexer.TokenKind,
+	subkind any,
+	offset, line, col int,
+) lexer.Token {
 	return lexer.Token{
 		Lexeme:  lexeme,
 		Kind:    kind,

@@ -21,7 +21,9 @@ type BinaryOpRegistry struct {
 }
 
 func NewBinaryOpRegistry() *BinaryOpRegistry {
-	return &BinaryOpRegistry{ops: make(map[lexer.OperatorSubkind]map[ast.TypeEnum]map[ast.TypeEnum]BinaryOpInfo)}
+	return &BinaryOpRegistry{
+		ops: make(map[lexer.OperatorSubkind]map[ast.TypeEnum]map[ast.TypeEnum]BinaryOpInfo),
+	}
 }
 
 func (r *BinaryOpRegistry) Register(descriptor BinaryOpDescriptor, info BinaryOpInfo) {

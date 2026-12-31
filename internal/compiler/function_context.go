@@ -16,7 +16,14 @@ type FunctionContext struct {
 }
 
 func NewFunctionContext(parent Context, returnType *ast.Type) *FunctionContext {
-	return &FunctionContext{parent: parent, variables: make(map[string]Variable), upvarsMap: make(map[string]Upvar), currentVarSlot: 0, currentUpvarSlot: 0, returnType: returnType}
+	return &FunctionContext{
+		parent:           parent,
+		variables:        make(map[string]Variable),
+		upvarsMap:        make(map[string]Upvar),
+		currentVarSlot:   0,
+		currentUpvarSlot: 0,
+		returnType:       returnType,
+	}
 }
 
 func CastFunctionContext(context Context) *FunctionContext {
@@ -33,14 +40,31 @@ func (c *FunctionContext) ImplementContextInterface() Context {
 
 func (c *FunctionContext) DefineVariable(name string, mutable bool, typeOf *ast.Type) int {
 	slot := c.currentVarSlot
-	c.variables[name] = Variable{Name: name, Slot: slot, Mutable: mutable, TypeOf: typeOf, FuncSignature: nil}
+	c.variables[name] = Variable{
+		Name:          name,
+		Slot:          slot,
+		Mutable:       mutable,
+		TypeOf:        typeOf,
+		FuncSignature: nil,
+	}
 	c.currentVarSlot++
 	return slot
 }
 
-func (c *FunctionContext) DefineFunctionVariable(name string, mutable bool, typeOf *ast.Type, funcSignature *FuncSignature) int {
+func (c *FunctionContext) DefineFunctionVariable(
+	name string,
+	mutable bool,
+	typeOf *ast.Type,
+	funcSignature *FuncSignature,
+) int {
 	slot := c.currentVarSlot
-	c.variables[name] = Variable{Name: name, Slot: slot, Mutable: mutable, TypeOf: typeOf, FuncSignature: funcSignature}
+	c.variables[name] = Variable{
+		Name:          name,
+		Slot:          slot,
+		Mutable:       mutable,
+		TypeOf:        typeOf,
+		FuncSignature: funcSignature,
+	}
 	c.currentVarSlot++
 	return slot
 }

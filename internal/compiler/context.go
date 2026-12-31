@@ -29,7 +29,12 @@ type Upvar struct {
 type Context interface {
 	ImplementContextInterface() Context
 	DefineVariable(name string, mutable bool, typeOf *ast.Type) int
-	DefineFunctionVariable(name string, mutable bool, typeOf *ast.Type, funcSignature *FuncSignature) int
+	DefineFunctionVariable(
+		name string,
+		mutable bool,
+		typeOf *ast.Type,
+		funcSignature *FuncSignature,
+	) int
 	FindLocalVariable(name string) (*Variable, bool)
 	FindUpvar(name string) (*Upvar, bool)
 	FindVariable(name string) (*Variable, *Upvar, bool)

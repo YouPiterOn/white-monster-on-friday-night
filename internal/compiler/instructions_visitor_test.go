@@ -35,7 +35,13 @@ func makeIdentifier(name string, isStatement bool, offset, line, col int) *ast.I
 	}
 }
 
-func makeBinaryExpr(left ast.Expression, operator lexer.OperatorSubkind, right ast.Expression, isStatement bool, offset, line, col int) *ast.BinaryExpr {
+func makeBinaryExpr(
+	left ast.Expression,
+	operator lexer.OperatorSubkind,
+	right ast.Expression,
+	isStatement bool,
+	offset, line, col int,
+) *ast.BinaryExpr {
 	return &ast.BinaryExpr{
 		Left:        left,
 		Operator:    operator,
@@ -45,7 +51,11 @@ func makeBinaryExpr(left ast.Expression, operator lexer.OperatorSubkind, right a
 	}
 }
 
-func makeCallExpr(identifier *ast.Identifier, arguments []ast.Expression, offset, line, col int) *ast.CallExpr {
+func makeCallExpr(
+	identifier *ast.Identifier,
+	arguments []ast.Expression,
+	offset, line, col int,
+) *ast.CallExpr {
 	return &ast.CallExpr{
 		Identifier: *identifier,
 		Arguments:  arguments,
@@ -70,7 +80,10 @@ func TestVisitBinaryExpr_StatementExpression_Optimized(t *testing.T) {
 	instructions := moduleContext.instructions
 
 	if len(instructions) != 0 {
-		t.Errorf("expected 0 instructions for optimized statement expression, got %d", len(instructions))
+		t.Errorf(
+			"expected 0 instructions for optimized statement expression, got %d",
+			len(instructions),
+		)
 		for i, instr := range instructions {
 			t.Errorf("  instruction %d: %s", i, instr.String())
 		}
@@ -181,7 +194,10 @@ func TestVisitIntLiteral_StatementExpression_Optimized(t *testing.T) {
 	instructions := moduleContext.instructions
 
 	if len(instructions) != 0 {
-		t.Errorf("expected 0 instructions for optimized statement expression, got %d", len(instructions))
+		t.Errorf(
+			"expected 0 instructions for optimized statement expression, got %d",
+			len(instructions),
+		)
 	}
 }
 

@@ -15,7 +15,14 @@ type Frame struct {
 }
 
 func NewFrame(proto compiler.Proto, upvalues []*compiler.UpvalueCell) *Frame {
-	return &Frame{constants: proto.Constants(), upvalues: upvalues, locals: make([]compiler.Value, proto.NumLocals()), registers: make([]compiler.Value, 0), ip: 0, retval: nil}
+	return &Frame{
+		constants: proto.Constants(),
+		upvalues:  upvalues,
+		locals:    make([]compiler.Value, proto.NumLocals()),
+		registers: make([]compiler.Value, 0),
+		ip:        0,
+		retval:    nil,
+	}
 }
 
 func (f *Frame) GetLocal(slot int) *compiler.Value {

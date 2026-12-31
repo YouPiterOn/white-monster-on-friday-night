@@ -16,7 +16,11 @@ type VM struct {
 func (v *VM) ImplementVMInterface() {}
 
 func NewVM(gt *compiler.GlobalTable) *VM {
-	vm := &VM{frames: make([]Frame, 0), moduleInstance: nil, globals: make([]compiler.Value, gt.Length())}
+	vm := &VM{
+		frames:         make([]Frame, 0),
+		moduleInstance: nil,
+		globals:        make([]compiler.Value, gt.Length()),
+	}
 	vm.initStdlibValues(gt)
 	return vm
 }
@@ -388,12 +392,19 @@ func (v *VM) opOrBool(args []int) {
 
 func (v *VM) opClosure(args []int) {
 	proto := v.moduleInstance.functions[args[1]]
-	closure := &compiler.Closure{Proto: &proto, Upvalues: make([]*compiler.UpvalueCell, len(proto.Upvars()))}
+	closure := &compiler.Closure{
+		Proto:    &proto,
+		Upvalues: make([]*compiler.UpvalueCell, len(proto.Upvars())),
+	}
 	for i, upvar := range proto.Upvars() {
 		if upvar.IsFromParent {
-			closure.Upvalues[i] = &compiler.UpvalueCell{Ptr: v.currentFrame().GetLocal(upvar.SlotInParent)}
+			closure.Upvalues[i] = &compiler.UpvalueCell{
+				Ptr: v.currentFrame().GetLocal(upvar.SlotInParent),
+			}
 		} else {
-			closure.Upvalues[i] = &compiler.UpvalueCell{Ptr: v.currentFrame().GetUpvar(upvar.SlotInParent)}
+			closure.Upvalues[i] = &compiler.UpvalueCell{
+				Ptr: v.currentFrame().GetUpvar(upvar.SlotInParent),
+			}
 		}
 	}
 	value := compiler.Value{TypeOf: compiler.VAL_CLOSURE, Closure: *closure}
@@ -423,7 +434,13 @@ func (v *VM) opCall(args []int) {
 		}
 		retval, err := function.Native(v, values...)
 		if err != nil {
-			panic(fmt.Sprintf("VM ERROR: native function %v returned error: %v", function.Native, err))
+			panic(
+				fmt.Sprintf(
+					"VM ERROR: native function %v returned error: %v",
+					function.Native,
+					err,
+				),
+			)
 		}
 		v.currentFrame().SetRegister(args[0], retval)
 		return

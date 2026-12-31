@@ -31,7 +31,12 @@ func (m *ModuleProto) String() string {
 	for _, function := range m.functions {
 		functionsString += function.String() + "\n"
 	}
-	return fmt.Sprintf("Instructions:\n%s\nConstants:\n%v\nFunctions:\n%s", instructionsString, m.constants, functionsString)
+	return fmt.Sprintf(
+		"Instructions:\n%s\nConstants:\n%v\nFunctions:\n%s",
+		instructionsString,
+		m.constants,
+		functionsString,
+	)
 }
 
 // ---------- Getters ----------
