@@ -52,14 +52,14 @@ func makeBinaryExpr(
 }
 
 func makeCallExpr(
-	identifier *ast.Identifier,
+	callee ast.Expression,
 	arguments []ast.Expression,
 	offset, line, col int,
 ) *ast.CallExpr {
 	return &ast.CallExpr{
-		Identifier: *identifier,
-		Arguments:  arguments,
-		PosAt:      makeSourcePos(offset, line, col, 1),
+		Callee:    callee,
+		Arguments: arguments,
+		PosAt:     makeSourcePos(offset, line, col, 1),
 	}
 }
 
@@ -225,8 +225,8 @@ func TestVisitIntLiteral_Expression_NotOptimized(t *testing.T) {
 		t.Fatal("expected VisitExprResult")
 	}
 
-	if !visitResult.TypeOf.IsEqual(ast.TypeInt()) {
-		t.Errorf("expected type VAL_INT, got %s", visitResult.TypeOf)
+	if visitResult.TypeOf.PrimitiveType != TYPE_INT {
+		t.Errorf("expected type TYPE_INT, got %s", visitResult.TypeOf.PrimitiveType)
 	}
 
 	moduleContext := CastModuleContext(visitor.context)

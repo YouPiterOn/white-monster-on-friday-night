@@ -14,7 +14,6 @@ const (
 	Punctuator
 	Constant
 	Operator
-	Type
 )
 
 func (k TokenKind) String() string {
@@ -37,6 +36,10 @@ const (
 	KeywordFunction
 	KeywordIf
 	KeywordElse
+	KeywordObject
+	KeywordType
+	KeywordExtends
+	KeywordImplements
 )
 
 func (k KeywordSubkind) String() string {
@@ -47,6 +50,10 @@ func (k KeywordSubkind) String() string {
 		"function",
 		"if",
 		"else",
+		"object",
+		"type",
+		"extends",
+		"implements",
 	}[k]
 }
 
@@ -95,7 +102,7 @@ func (k PunctuatorSubkind) String() string {
 type ConstantSubkind int
 
 const (
-	Integer ConstantSubkind = iota
+	Int ConstantSubkind = iota
 	Float
 	String
 	Boolean
@@ -104,7 +111,7 @@ const (
 
 func (k ConstantSubkind) String() string {
 	return [...]string{
-		"integer",
+		"int",
 		"float",
 		"string",
 		"boolean",
@@ -115,7 +122,8 @@ func (k ConstantSubkind) String() string {
 type OperatorSubkind int
 
 const (
-	OperatorPlus OperatorSubkind = iota
+	OperatorDot OperatorSubkind = iota
+	OperatorPlus
 	OperatorMinus
 	OperatorStar
 	OperatorSlash
@@ -132,6 +140,7 @@ const (
 
 func (k OperatorSubkind) String() string {
 	return [...]string{
+		".",
 		"+",
 		"-",
 		"*",
@@ -145,28 +154,6 @@ func (k OperatorSubkind) String() string {
 		"&&",
 		"||",
 		"...",
-	}[k]
-}
-
-type TypeSubkind int
-
-const (
-	TypeInt TypeSubkind = iota
-	TypeBool
-	TypeFloat
-	TypeString
-	TypeNull
-	TypeVoid
-)
-
-func (k TypeSubkind) String() string {
-	return [...]string{
-		"int",
-		"float",
-		"string",
-		"bool",
-		"null",
-		"void",
 	}[k]
 }
 

@@ -247,52 +247,11 @@ func (l *Lexer) flushIdentifier() (*Token, *common.Error) {
 	lex := l.buf
 	pos := l.finishPos(*l.startPos, len(lex))
 
-	// keywords
-	if lex == "return" {
+	if keywordSubkind, ok := keywordSubkind(lex); ok {
 		return &Token{
 			Lexeme:  lex,
 			Kind:    Keyword,
-			Subkind: KeywordReturn,
-			Pos:     &pos,
-		}, nil
-	}
-	if lex == "const" {
-		return &Token{
-			Lexeme:  lex,
-			Kind:    Keyword,
-			Subkind: KeywordConst,
-			Pos:     &pos,
-		}, nil
-	}
-	if lex == "var" {
-		return &Token{
-			Lexeme:  lex,
-			Kind:    Keyword,
-			Subkind: KeywordVar,
-			Pos:     &pos,
-		}, nil
-	}
-	if lex == "function" {
-		return &Token{
-			Lexeme:  lex,
-			Kind:    Keyword,
-			Subkind: KeywordFunction,
-			Pos:     &pos,
-		}, nil
-	}
-	if lex == "if" {
-		return &Token{
-			Lexeme:  lex,
-			Kind:    Keyword,
-			Subkind: KeywordIf,
-			Pos:     &pos,
-		}, nil
-	}
-	if lex == "else" {
-		return &Token{
-			Lexeme:  lex,
-			Kind:    Keyword,
-			Subkind: KeywordElse,
+			Subkind: keywordSubkind,
 			Pos:     &pos,
 		}, nil
 	}
@@ -319,15 +278,6 @@ func (l *Lexer) flushIdentifier() (*Token, *common.Error) {
 			Lexeme:  lex,
 			Kind:    Constant,
 			Subkind: Null,
-			Pos:     &pos,
-		}, nil
-	}
-
-	if subkind, ok := typeSubkind(lex); ok {
-		return &Token{
-			Lexeme:  lex,
-			Kind:    Type,
-			Subkind: subkind,
 			Pos:     &pos,
 		}, nil
 	}
@@ -381,7 +331,7 @@ func (l *Lexer) flushInteger() (*Token, *common.Error) {
 	return &Token{
 		Lexeme:  lex,
 		Kind:    Constant,
-		Subkind: Integer,
+		Subkind: Int,
 		Pos:     &pos,
 	}, nil
 }
@@ -486,6 +436,8 @@ func punctuatorSubkind(ch byte) (PunctuatorSubkind, bool) {
 
 func operatorSubkind(lex string) (OperatorSubkind, bool) {
 	switch lex {
+	case ".":
+		return OperatorDot, true
 	case "+":
 		return OperatorPlus, true
 	case "-":
@@ -517,14 +469,28 @@ func operatorSubkind(lex string) (OperatorSubkind, bool) {
 	}
 }
 
-func typeSubkind(lex string) (TypeSubkind, bool) {
+func keywordSubkind(lex string) (KeywordSubkind, bool) {
 	switch lex {
-	case "int":
-		return TypeInt, true
-	case "bool":
-		return TypeBool, true
-	case "null":
-		return TypeNull, true
+	case "const":
+		return KeywordConst, true
+	case "var":
+		return KeywordVar, true
+	case "return":
+		return KeywordReturn, true
+	case "function":
+		return KeywordFunction, true
+	case "if":
+		return KeywordIf, true
+	case "else":
+		return KeywordElse, true
+	case "object":
+		return KeywordObject, true
+	case "type":
+		return KeywordType, true
+	case "extends":
+		return KeywordExtends, true
+	case "implements":
+		return KeywordImplements, true
 	}
 	return 0, false
 }

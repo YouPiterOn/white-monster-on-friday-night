@@ -1,17 +1,16 @@
 package compiler
 
 import (
-	"youpiteron.dev/white-monster-on-friday-night/internal/ast"
 	"youpiteron.dev/white-monster-on-friday-night/internal/lexer"
 )
 
 func newStdBinaryOpRegistry() *BinaryOpRegistry {
 	r := NewBinaryOpRegistry()
 
-	intType := ast.TypeInt()
-	floatType := ast.TypeFloat()
-	stringType := ast.TypeString()
-	boolType := ast.TypeBool()
+	intType := TypeInt()
+	floatType := TypeFloat()
+	stringType := TypeString()
+	boolType := TypeBool()
 
 	r.Register(
 		BinaryOpDescriptor{Left: intType, Right: intType, Operator: lexer.OperatorPlus},
@@ -139,8 +138,8 @@ var binaryOpRegistry = newStdBinaryOpRegistry()
 
 func ResolveBinaryOp(
 	op lexer.OperatorSubkind,
-	left *ast.Type,
-	right *ast.Type,
+	left *Type,
+	right *Type,
 ) (BinaryOpInfo, bool) {
 	return binaryOpRegistry.Resolve(BinaryOpDescriptor{Left: left, Right: right, Operator: op})
 }

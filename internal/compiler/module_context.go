@@ -1,12 +1,10 @@
 package compiler
 
-import "youpiteron.dev/white-monster-on-friday-night/internal/ast"
-
 type ModuleContext struct {
 	currentVarSlot int
 	variables      map[string]Variable
 
-	returnType   *ast.Type
+	returnType   *Type
 	instructions []Instruction
 	constants    []Value
 }
@@ -15,7 +13,7 @@ func NewModuleContext() *ModuleContext {
 	return &ModuleContext{
 		currentVarSlot: 0,
 		variables:      make(map[string]Variable),
-		returnType:     ast.TypeInt(),
+		returnType:     TypeInt(),
 		instructions:   make([]Instruction, 0),
 		constants:      make([]Value, 0),
 	}
@@ -33,33 +31,9 @@ func (c *ModuleContext) ImplementContextInterface() Context {
 	return c
 }
 
-func (c *ModuleContext) DefineVariable(name string, mutable bool, typeOf *ast.Type) int {
+func (c *ModuleContext) DefineVariable(name string, mutable bool, typeOf *Type) int {
 	slot := c.currentVarSlot
-	c.variables[name] = Variable{
-		Name:          name,
-		Slot:          slot,
-		Mutable:       mutable,
-		TypeOf:        typeOf,
-		FuncSignature: nil,
-	}
-	c.currentVarSlot++
-	return slot
-}
-
-func (c *ModuleContext) DefineFunctionVariable(
-	name string,
-	mutable bool,
-	typeOf *ast.Type,
-	funcSignature *FuncSignature,
-) int {
-	slot := c.currentVarSlot
-	c.variables[name] = Variable{
-		Name:          name,
-		Slot:          slot,
-		Mutable:       mutable,
-		TypeOf:        typeOf,
-		FuncSignature: funcSignature,
-	}
+	c.variables[name] = Variable{Name: name, Slot: slot, Mutable: mutable, TypeOf: typeOf}
 	c.currentVarSlot++
 	return slot
 }
@@ -102,7 +76,7 @@ func (c *ModuleContext) AddConstant(value Value) int {
 	return len(c.constants) - 1
 }
 
-func (c *ModuleContext) AddParam(param *ast.Type) {
+func (c *ModuleContext) AddParam(param *Type) {
 	panic("COMPILER ERROR: cannot add param to module context")
 }
 
@@ -120,10 +94,10 @@ func (c *ModuleContext) Parent() Context {
 	return nil
 }
 
-func (c *ModuleContext) ReturnType() *ast.Type {
+func (c *ModuleContext) ReturnType() *Type {
 	return c.returnType
 }
 
-func (c *ModuleContext) Params() []*ast.Type {
-	return []*ast.Type{}
+func (c *ModuleContext) Params() []*Type {
+	return []*Type{}
 }

@@ -1,43 +1,42 @@
 package compiler
 
 import (
-	"youpiteron.dev/white-monster-on-friday-night/internal/ast"
 	"youpiteron.dev/white-monster-on-friday-night/internal/lexer"
 )
 
 type BinaryOpInfo struct {
-	ResultType *ast.Type
+	ResultType *Type
 	OpCode     OpCode
 }
 
 type BinaryOpDescriptor struct {
-	Left     *ast.Type
-	Right    *ast.Type
+	Left     *Type
+	Right    *Type
 	Operator lexer.OperatorSubkind
 }
 
 type BinaryOpRegistry struct {
-	ops map[lexer.OperatorSubkind]map[ast.TypeEnum]map[ast.TypeEnum]BinaryOpInfo
+	ops map[lexer.OperatorSubkind]map[*Type]map[*Type]BinaryOpInfo
 }
 
 func NewBinaryOpRegistry() *BinaryOpRegistry {
 	return &BinaryOpRegistry{
-		ops: make(map[lexer.OperatorSubkind]map[ast.TypeEnum]map[ast.TypeEnum]BinaryOpInfo),
+		ops: make(map[lexer.OperatorSubkind]map[*Type]map[*Type]BinaryOpInfo),
 	}
 }
 
 func (r *BinaryOpRegistry) Register(descriptor BinaryOpDescriptor, info BinaryOpInfo) {
 	opMap, ok := r.ops[descriptor.Operator]
 	if !ok {
-		opMap = make(map[ast.TypeEnum]map[ast.TypeEnum]BinaryOpInfo)
+		opMap = make(map[*Type]map[*Type]BinaryOpInfo)
 		r.ops[descriptor.Operator] = opMap
 	}
-	leftMap, ok := opMap[descriptor.Left.Type]
+	leftMap, ok := opMap[descriptor.Left]
 	if !ok {
-		leftMap = make(map[ast.TypeEnum]BinaryOpInfo)
-		opMap[descriptor.Left.Type] = leftMap
+		leftMap = make(map[*Type]BinaryOpInfo)
+		opMap[descriptor.Left] = leftMap
 	}
-	leftMap[descriptor.Right.Type] = info
+	leftMap[descriptor.Right] = info
 }
 
 /*
@@ -48,23 +47,23 @@ Example: int + float -> float and float + int -> float
 func (r *BinaryOpRegistry) RegisterTwoSide(descriptor BinaryOpDescriptor, info BinaryOpInfo) {
 	opMap, ok := r.ops[descriptor.Operator]
 	if !ok {
-		opMap = make(map[ast.TypeEnum]map[ast.TypeEnum]BinaryOpInfo)
+		opMap = make(map[*Type]map[*Type]BinaryOpInfo)
 		r.ops[descriptor.Operator] = opMap
 	}
 
-	leftMap, ok := opMap[descriptor.Left.Type]
+	leftMap, ok := opMap[descriptor.Left]
 	if !ok {
-		leftMap = make(map[ast.TypeEnum]BinaryOpInfo)
-		opMap[descriptor.Left.Type] = leftMap
+		leftMap = make(map[*Type]BinaryOpInfo)
+		opMap[descriptor.Left] = leftMap
 	}
-	rightMap, ok := opMap[descriptor.Right.Type]
+	rightMap, ok := opMap[descriptor.Right]
 	if !ok {
-		rightMap = make(map[ast.TypeEnum]BinaryOpInfo)
-		opMap[descriptor.Right.Type] = rightMap
+		rightMap = make(map[*Type]BinaryOpInfo)
+		opMap[descriptor.Right] = rightMap
 	}
 
-	leftMap[descriptor.Right.Type] = info
-	rightMap[descriptor.Left.Type] = info
+	leftMap[descriptor.Right] = info
+	rightMap[descriptor.Left] = info
 }
 
 func (r *BinaryOpRegistry) Resolve(descriptor BinaryOpDescriptor) (BinaryOpInfo, bool) {
@@ -72,10 +71,10 @@ func (r *BinaryOpRegistry) Resolve(descriptor BinaryOpDescriptor) (BinaryOpInfo,
 	if !ok {
 		return BinaryOpInfo{}, false
 	}
-	leftMap, ok := opMap[descriptor.Left.Type]
+	leftMap, ok := opMap[descriptor.Left]
 	if !ok {
 		return BinaryOpInfo{}, false
 	}
-	info, ok := leftMap[descriptor.Right.Type]
+	info, ok := leftMap[descriptor.Right]
 	return info, ok
 }

@@ -116,9 +116,9 @@ func (b *BinaryExpr) Visit(v Visitor[any]) any {
 }
 
 type CallExpr struct {
-	Identifier Identifier
-	Arguments  []Expression
-	PosAt      *common.SourcePos
+	Callee    Expression
+	Arguments []Expression
+	PosAt     *common.SourcePos
 }
 
 func (c *CallExpr) Pos() *common.SourcePos { return c.PosAt }
@@ -140,4 +140,18 @@ func (i *IndexExpr) statementNode()         {}
 func (i *IndexExpr) expressionNode()        {}
 func (i *IndexExpr) Visit(v Visitor[any]) any {
 	return v.VisitIndexExpr(i)
+}
+
+type MemberExpr struct {
+	Object      Expression
+	Property    string
+	PosAt       *common.SourcePos
+	IsStatement bool
+}
+
+func (m *MemberExpr) Pos() *common.SourcePos { return m.PosAt }
+func (m *MemberExpr) statementNode()         {}
+func (m *MemberExpr) expressionNode()        {}
+func (m *MemberExpr) Visit(v Visitor[any]) any {
+	return v.VisitMemberExpr(m)
 }

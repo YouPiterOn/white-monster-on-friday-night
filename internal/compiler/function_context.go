@@ -1,7 +1,5 @@
 package compiler
 
-import "youpiteron.dev/white-monster-on-friday-night/internal/ast"
-
 type FunctionContext struct {
 	parent           Context
 	currentVarSlot   int
@@ -9,13 +7,13 @@ type FunctionContext struct {
 	variables        map[string]Variable
 	upvarsMap        map[string]Upvar
 
-	params       []*ast.Type
-	returnType   *ast.Type
+	params       []*Type
+	returnType   *Type
 	instructions []Instruction
 	constants    []Value
 }
 
-func NewFunctionContext(parent Context, returnType *ast.Type) *FunctionContext {
+func NewFunctionContext(parent Context, returnType *Type) *FunctionContext {
 	return &FunctionContext{
 		parent:           parent,
 		variables:        make(map[string]Variable),
@@ -38,33 +36,9 @@ func (c *FunctionContext) ImplementContextInterface() Context {
 	return c
 }
 
-func (c *FunctionContext) DefineVariable(name string, mutable bool, typeOf *ast.Type) int {
+func (c *FunctionContext) DefineVariable(name string, mutable bool, typeOf *Type) int {
 	slot := c.currentVarSlot
-	c.variables[name] = Variable{
-		Name:          name,
-		Slot:          slot,
-		Mutable:       mutable,
-		TypeOf:        typeOf,
-		FuncSignature: nil,
-	}
-	c.currentVarSlot++
-	return slot
-}
-
-func (c *FunctionContext) DefineFunctionVariable(
-	name string,
-	mutable bool,
-	typeOf *ast.Type,
-	funcSignature *FuncSignature,
-) int {
-	slot := c.currentVarSlot
-	c.variables[name] = Variable{
-		Name:          name,
-		Slot:          slot,
-		Mutable:       mutable,
-		TypeOf:        typeOf,
-		FuncSignature: funcSignature,
-	}
+	c.variables[name] = Variable{Name: name, Slot: slot, Mutable: mutable, TypeOf: typeOf}
 	c.currentVarSlot++
 	return slot
 }
@@ -90,13 +64,12 @@ func (c *FunctionContext) FindUpvar(name string) (*Upvar, bool) {
 	parentLocal, ok := c.parent.FindLocalVariable(name)
 	if ok {
 		upvar := Upvar{
-			Name:          name,
-			Mutable:       parentLocal.Mutable,
-			LocalSlot:     c.currentUpvarSlot,
-			SlotInParent:  parentLocal.Slot,
-			IsFromParent:  true,
-			TypeOf:        parentLocal.TypeOf,
-			FuncSignature: parentLocal.FuncSignature,
+			Name:         name,
+			Mutable:      parentLocal.Mutable,
+			LocalSlot:    c.currentUpvarSlot,
+			SlotInParent: parentLocal.Slot,
+			IsFromParent: true,
+			TypeOf:       parentLocal.TypeOf,
 		}
 		c.upvarsMap[name] = upvar
 		c.currentUpvarSlot++
@@ -145,7 +118,7 @@ func (c *FunctionContext) AddConstant(value Value) int {
 	return len(c.constants) - 1
 }
 
-func (c *FunctionContext) AddParam(param *ast.Type) {
+func (c *FunctionContext) AddParam(param *Type) {
 	c.params = append(c.params, param)
 }
 
@@ -163,10 +136,10 @@ func (c *FunctionContext) Parent() Context {
 	return c.parent
 }
 
-func (c *FunctionContext) ReturnType() *ast.Type {
+func (c *FunctionContext) ReturnType() *Type {
 	return c.returnType
 }
 
-func (c *FunctionContext) Params() []*ast.Type {
+func (c *FunctionContext) Params() []*Type {
 	return c.params
 }

@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"youpiteron.dev/white-monster-on-friday-night/internal/api"
-	"youpiteron.dev/white-monster-on-friday-night/internal/ast"
 )
 
 type ValueType int
@@ -18,6 +17,7 @@ const (
 	VAL_NULL
 	VAL_NATIVE_FUNCTION
 	VAL_ARRAY
+	VAL_OBJECT
 )
 
 func (t ValueType) String() string {
@@ -30,18 +30,21 @@ func (t ValueType) String() string {
 		"NULL",
 		"NATIVE_FUNCTION",
 		"ARRAY",
+		"OBJECT",
 	}[t]
 }
 
 type Value struct {
-	TypeOf  ValueType
-	Int     int
-	Float   float64
-	String  string
-	Bool    bool
-	Closure Closure
-	Native  NativeFunction
-	Array   []Value
+	TypeOf    ValueType
+	Prototype *Value
+	Int       int
+	Float     float64
+	String    string
+	Bool      bool
+	Closure   Closure
+	Native    NativeFunction
+	Array     []Value
+	Object    map[string]Value
 }
 
 func NewIntValue(value int) Value {
@@ -76,15 +79,15 @@ func NewArrayValue(elements []Value) Value {
 	return Value{TypeOf: VAL_ARRAY, Array: elements}
 }
 
-func DefaultValue(typeOf *ast.Type) Value {
-	switch typeOf.Type {
-	case ast.TYPE_INT:
+func DefaultValue(typeOf *Type) Value {
+	switch typeOf.PrimitiveType {
+	case TYPE_INT:
 		return NewIntValue(0)
-	case ast.TYPE_BOOL:
+	case TYPE_BOOL:
 		return NewBoolValue(false)
-	case ast.TYPE_NULL:
+	case TYPE_NULL:
 		return NewNullValue()
-	case ast.TYPE_ARRAY:
+	case TYPE_ARRAY:
 		return NewArrayValue([]Value{})
 	}
 	panic(fmt.Sprintf("invalid type %v", typeOf))

@@ -1,26 +1,29 @@
 package compiler
 
-import "youpiteron.dev/white-monster-on-friday-night/internal/ast"
-
 func RegisterStdGlobals(gt *GlobalTable) {
-	gt.DefineFunctionVariable(
+	gt.DefineVariable(
 		"println",
 		false,
-		ast.TypeNativeFunction(),
-		&FuncSignature{
-			CallArgs:   []*ast.Type{ast.TypeArrayOf(ast.TypeAny())},
-			ReturnType: ast.TypeVoid(),
+		TypeFunction(&FuncSignature{
+			CallArgs:   []*Type{TypeArrayOf(TypeAny())},
+			ReturnType: TypeVoid(),
 			Vararg:     true,
-		},
+		}),
 	)
-	gt.DefineFunctionVariable(
+	gt.DefineVariable(
 		"append",
 		false,
-		ast.TypeNativeFunction(),
-		&FuncSignature{
-			CallArgs:   []*ast.Type{ast.TypeArrayOf(ast.TypeInt()), ast.TypeInt()},
-			ReturnType: ast.TypeArrayOf(ast.TypeInt()),
+		TypeFunction(&FuncSignature{
+			CallArgs:   []*Type{TypeArrayOf(TypeInt()), TypeInt()},
+			ReturnType: TypeArrayOf(TypeInt()),
 			Vararg:     false,
-		},
+		}),
 	)
+
+	gt.DefineType("Int", TypeInt())
+	gt.DefineType("Float", TypeFloat())
+	gt.DefineType("String", TypeString())
+	gt.DefineType("Bool", TypeBool())
+	gt.DefineType("null", TypeNull())
+	gt.DefineType("void", TypeVoid())
 }
