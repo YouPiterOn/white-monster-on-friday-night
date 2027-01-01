@@ -21,8 +21,8 @@ func makeToken(
 }
 
 func assertParsed(t *testing.T, parser *Parser, node any, message string) {
-	common.AssertNotNilFatal(t, node, "%s", message)
 	common.AssertLengthZero(t, parser.Errors, "unexpected errors: %v", parser.Errors)
+	common.AssertNotNilFatal(t, node, "%s", message)
 }
 
 func assertParseFailed(t *testing.T, parser *Parser, failed bool, message string) {

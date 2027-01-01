@@ -533,7 +533,7 @@ func (v *InstructionsVisitor) VisitBlock(n *ast.Block) any {
 }
 
 func (v *InstructionsVisitor) VisitCallExpr(n *ast.CallExpr) any {
-	result := n.Identifier.Visit(v)
+	result := n.Callee.Visit(v)
 	resultVisitExpr, ok := CastVisitExprResult(result)
 	if !ok {
 		return nil
@@ -542,8 +542,8 @@ func (v *InstructionsVisitor) VisitCallExpr(n *ast.CallExpr) any {
 	typeOf := resultVisitExpr.TypeOf
 	if typeOf.FuncSignature == nil {
 		v.addError(
-			fmt.Sprintf("variable %s is not callable", n.Identifier.Name),
-			n.Identifier.Pos(),
+			"expression is not callable",
+			n.Callee.Pos(),
 		)
 		return nil
 	}
@@ -551,23 +551,21 @@ func (v *InstructionsVisitor) VisitCallExpr(n *ast.CallExpr) any {
 	if len(n.Arguments) < len(typeOf.FuncSignature.CallArgs) {
 		v.addError(
 			fmt.Sprintf(
-				"function %s takes %d arguments, but got %d",
-				n.Identifier.Name,
+				"function takes %d arguments, but got %d",
 				len(typeOf.FuncSignature.CallArgs),
 				len(n.Arguments),
 			),
-			n.Identifier.Pos(),
+			n.Callee.Pos(),
 		)
 		return nil
 	} else if len(n.Arguments) > len(typeOf.FuncSignature.CallArgs) && !typeOf.FuncSignature.Vararg {
 		v.addError(
 			fmt.Sprintf(
-				"function %s takes %d arguments, but got %d",
-				n.Identifier.Name,
+				"function takes %d arguments, but got %d",
 				len(typeOf.FuncSignature.CallArgs),
 				len(n.Arguments),
 			),
-			n.Identifier.Pos(),
+			n.Callee.Pos(),
 		)
 		return nil
 	}
@@ -604,14 +602,20 @@ func (v *InstructionsVisitor) VisitIndexExpr(n *ast.IndexExpr) any {
 
 	if arrayVisitExpr.TypeOf.PrimitiveType != TYPE_ARRAY {
 		v.addError(
-			fmt.Sprintf("expression must be of type array, but got %s", arrayVisitExpr.TypeOf),
+			fmt.Sprintf(
+				"expression must be of type array, but got %s",
+				arrayVisitExpr.TypeOf,
+			),
 			n.Array.Pos(),
 		)
 		return nil
 	}
 	if indexVisitExpr.TypeOf.PrimitiveType != TYPE_INT {
 		v.addError(
-			fmt.Sprintf("index must be of type int, but got %s", indexVisitExpr.TypeOf),
+			fmt.Sprintf(
+				"index must be of type int, but got %s",
+				indexVisitExpr.TypeOf,
+			),
 			n.Index.Pos(),
 		)
 		return nil
@@ -638,7 +642,10 @@ func (v *InstructionsVisitor) VisitIf(n *ast.If) any {
 	}
 	if conditionVisitExpr.TypeOf.PrimitiveType != TYPE_BOOL {
 		v.addError(
-			fmt.Sprintf("condition must be of type bool, but got %s", conditionVisitExpr.TypeOf),
+			fmt.Sprintf(
+				"condition must be of type bool, but got %s",
+				conditionVisitExpr.TypeOf,
+			),
 			n.Condition.Pos(),
 		)
 		return nil

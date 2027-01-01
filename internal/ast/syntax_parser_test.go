@@ -1,6 +1,7 @@
 package ast
 
 import (
+	"fmt"
 	"testing"
 
 	"youpiteron.dev/white-monster-on-friday-night/internal/common"
@@ -182,15 +183,20 @@ func TestParseCallExpr_NoArguments(t *testing.T) {
 	}
 
 	parser := NewParser(tokens)
-	callExpr := parser.ParseCallExpr()
 
-	assertParsed(t, parser, callExpr, "expected call expression but got nil")
-	common.AssertEqual(
+	expr := parser.ParseAtomExpr(false)
+
+	assertParsed(t, parser, expr, "expected expression but got nil")
+	callExpr := common.AssertCastFatal[CallExpr](
 		t,
-		callExpr.Identifier.Name,
+		expr,
+		"expected CallExpr, got %T",
+		expr,
+	)
+	castAndAssertIdentifier(
+		t,
+		callExpr.Callee,
 		"foo",
-		"expected identifier name 'foo', got '%s'",
-		callExpr.Identifier.Name,
 	)
 	common.AssertEqual(
 		t,
@@ -389,18 +395,6 @@ func TestParseTypeExpression_ArrayType(t *testing.T) {
 	common.AssertTrue(t, typeId.IsArray, "expected IsArray to be true")
 }
 
-func TestParseTypeExpression_BuiltinTypeToken(t *testing.T) {
-	tokens := []lexer.Token{
-		makeToken("Int", lexer.Type, lexer.TypeInt),
-	}
-
-	parser := NewParser(tokens)
-	typeExpr := parser.ParseTypeExpression()
-
-	assertParsed(t, parser, typeExpr, "expected type expression but got nil")
-	castAndAssertTypeIdentifier(t, typeExpr, "Int")
-}
-
 func TestParseTypeExpression_MissingType(t *testing.T) {
 	parser := NewParser([]lexer.Token{})
 	defer func() {
@@ -583,7 +577,6 @@ func TestParseObjectDeclaration_Basic(t *testing.T) {
 		makeToken("b", lexer.Identifier, lexer.IdentifierName),
 		makeToken(":", lexer.Punctuator, lexer.Colon),
 		makeToken("1", lexer.Constant, lexer.Int),
-		makeToken(";", lexer.Punctuator, lexer.StatementEnd),
 		makeToken("}", lexer.Punctuator, lexer.BlockEnd),
 	}
 
@@ -621,11 +614,10 @@ func TestParseObjectDeclaration_MultipleProperties(t *testing.T) {
 		makeToken("x", lexer.Identifier, lexer.IdentifierName),
 		makeToken(":", lexer.Punctuator, lexer.Colon),
 		makeToken("1", lexer.Constant, lexer.Int),
-		makeToken(";", lexer.Punctuator, lexer.StatementEnd),
+		makeToken(",", lexer.Punctuator, lexer.Comma),
 		makeToken("y", lexer.Identifier, lexer.IdentifierName),
 		makeToken(":", lexer.Punctuator, lexer.Colon),
 		makeToken("2", lexer.Constant, lexer.Int),
-		makeToken(";", lexer.Punctuator, lexer.StatementEnd),
 		makeToken("}", lexer.Punctuator, lexer.BlockEnd),
 	}
 
@@ -689,7 +681,6 @@ func TestParseObjectDeclaration_TypeObject(t *testing.T) {
 		makeToken("x", lexer.Identifier, lexer.IdentifierName),
 		makeToken(":", lexer.Punctuator, lexer.Colon),
 		makeToken("0", lexer.Constant, lexer.Int),
-		makeToken(";", lexer.Punctuator, lexer.StatementEnd),
 		makeToken("}", lexer.Punctuator, lexer.BlockEnd),
 	}
 
@@ -827,7 +818,6 @@ func TestParseStatement_ObjectDeclaration(t *testing.T) {
 		makeToken("b", lexer.Identifier, lexer.IdentifierName),
 		makeToken(":", lexer.Punctuator, lexer.Colon),
 		makeToken("1", lexer.Constant, lexer.Int),
-		makeToken(";", lexer.Punctuator, lexer.StatementEnd),
 		makeToken("}", lexer.Punctuator, lexer.BlockEnd),
 	}
 
@@ -876,12 +866,24 @@ func TestParseMemberExpr_Basic(t *testing.T) {
 	}
 
 	parser := NewParser(tokens)
-	expr := parser.ParseMemberExpr(false)
+	expr := parser.ParseAtomExpr(false)
+	memberExpr := common.AssertCastFatal[MemberExpr](
+		t,
+		expr,
+		"expected MemberExpr, got %T",
+		expr,
+	)
 
 	assertParsed(t, parser, expr, "expected member expression but got nil")
-	castAndAssertIdentifier(t, expr.Object, "a")
-	common.AssertEqual(t, expr.Property, "b", "expected property 'b', got '%s'", expr.Property)
-	common.AssertFalse(t, expr.IsStatement, "expected IsStatement to be false")
+	castAndAssertIdentifier(t, memberExpr.Object, "a")
+	common.AssertEqual(
+		t,
+		memberExpr.Property,
+		"b",
+		"expected property 'b', got '%s'",
+		memberExpr.Property,
+	)
+	common.AssertFalse(t, memberExpr.IsStatement, "expected IsStatement to be false")
 }
 
 func TestParseExpression_MemberAccess(t *testing.T) {
@@ -923,13 +925,13 @@ func TestParseMemberExpr_MissingProperty(t *testing.T) {
 	}
 
 	parser := NewParser(tokens)
-	expr := parser.ParseMemberExpr(false)
+	expr := parser.ParseAtomExpr(false)
 
 	assertParseFailed(
 		t,
 		parser,
 		expr == nil,
-		"expected nil member expression due to missing property",
+		fmt.Sprintf("expected nil member expression due to missing property but got %T", expr),
 	)
 }
 
@@ -958,7 +960,6 @@ func TestParseProgram_ObjectExample(t *testing.T) {
 		makeToken("b", lexer.Identifier, lexer.IdentifierName),
 		makeToken(":", lexer.Punctuator, lexer.Colon),
 		makeToken("1", lexer.Constant, lexer.Int),
-		makeToken(";", lexer.Punctuator, lexer.StatementEnd),
 		makeToken("}", lexer.Punctuator, lexer.BlockEnd),
 		makeToken("return", lexer.Keyword, lexer.KeywordReturn),
 		makeToken("a", lexer.Identifier, lexer.IdentifierName),
@@ -998,7 +999,7 @@ func TestParseProgram_ObjectExample(t *testing.T) {
 }
 
 func TestParseProgram_ObjectExampleFromSource(t *testing.T) {
-	lexResult := lexer.NewLexer().Lex("object a {\n  b: 1;\n}\n\nreturn a.b;\n")
+	lexResult := lexer.NewLexer().Lex("object a {\n  b: 1\n}\n\nreturn a.b;\n")
 	common.AssertEqual(t, len(lexResult.Errors), 0, "unexpected lexer errors: %v", lexResult.Errors)
 
 	parser := NewParser(lexResult.Tokens)

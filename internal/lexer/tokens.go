@@ -14,7 +14,6 @@ const (
 	Punctuator
 	Constant
 	Operator
-	Type
 )
 
 func (k TokenKind) String() string {
@@ -155,28 +154,6 @@ func (k OperatorSubkind) String() string {
 		"&&",
 		"||",
 		"...",
-	}[k]
-}
-
-type TypeSubkind int
-
-const (
-	TypeInt TypeSubkind = iota
-	TypeBool
-	TypeFloat
-	TypeString
-	TypeNull
-	TypeVoid
-)
-
-func (k TypeSubkind) String() string {
-	return [...]string{
-		"Int",
-		"Float",
-		"String",
-		"Bool",
-		"null",
-		"void",
 	}[k]
 }
 

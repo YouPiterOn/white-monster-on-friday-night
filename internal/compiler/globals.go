@@ -7,7 +7,11 @@ type GlobalTable struct {
 }
 
 func NewGlobalTable() *GlobalTable {
-	return &GlobalTable{ids: make(map[string]int), variables: make([]Variable, 0)}
+	return &GlobalTable{
+		ids:       make(map[string]int),
+		variables: make([]Variable, 0),
+		types:     make(map[string]*Type),
+	}
 }
 
 func (g *GlobalTable) DefineVariable(name string, mutable bool, typeOf *Type) int {

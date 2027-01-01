@@ -116,9 +116,9 @@ func (b *BinaryExpr) Visit(v Visitor[any]) any {
 }
 
 type CallExpr struct {
-	Identifier Identifier
-	Arguments  []Expression
-	PosAt      *common.SourcePos
+	Callee    Expression
+	Arguments []Expression
+	PosAt     *common.SourcePos
 }
 
 func (c *CallExpr) Pos() *common.SourcePos { return c.PosAt }

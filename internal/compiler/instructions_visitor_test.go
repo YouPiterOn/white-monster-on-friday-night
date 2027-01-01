@@ -52,14 +52,14 @@ func makeBinaryExpr(
 }
 
 func makeCallExpr(
-	identifier *ast.Identifier,
+	callee ast.Expression,
 	arguments []ast.Expression,
 	offset, line, col int,
 ) *ast.CallExpr {
 	return &ast.CallExpr{
-		Identifier: *identifier,
-		Arguments:  arguments,
-		PosAt:      makeSourcePos(offset, line, col, 1),
+		Callee:    callee,
+		Arguments: arguments,
+		PosAt:     makeSourcePos(offset, line, col, 1),
 	}
 }
 

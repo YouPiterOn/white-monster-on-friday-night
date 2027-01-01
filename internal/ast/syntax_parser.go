@@ -474,17 +474,21 @@ func (p *Parser) ParseObjectDeclaration() *ObjectDeclaration {
 	if name == nil {
 		return nil
 	}
-	t := p.peek(0)
 	extends := []*Identifier{}
 	implements := []TypeExpression{}
-	if t != nil && t.Kind == lexer.Keyword && t.Subkind == lexer.KeywordExtends {
+	extendsTok := p.peek(0)
+	if extendsTok != nil && extendsTok.Kind == lexer.Keyword &&
+		extendsTok.Subkind == lexer.KeywordExtends {
 		p.eat()
 		extendsId := p.ParseIdentifier(false)
 		if extendsId == nil {
 			return nil
 		}
 		extends = append(extends, extendsId)
-	} else if t != nil && t.Kind == lexer.Keyword && t.Subkind == lexer.KeywordImplements {
+	}
+	implementsTok := p.peek(0)
+	if implementsTok != nil && implementsTok.Kind == lexer.Keyword &&
+		implementsTok.Subkind == lexer.KeywordImplements {
 		p.eat()
 		implementsExpr := p.ParseTypeExpression()
 		if implementsExpr == nil {
@@ -510,6 +514,12 @@ func (p *Parser) ParseObjectDeclaration() *ObjectDeclaration {
 			break
 		}
 		properties = append(properties, property)
+		commaTok := p.peek(0)
+		if commaTok != nil && commaTok.Kind == lexer.Punctuator && commaTok.Subkind == lexer.Comma {
+			p.eat()
+		} else {
+			break
+		}
 	}
 	rbrace := p.eatExpected(lexer.Punctuator, lexer.BlockEnd, "expected '}'")
 	if rbrace == nil {
@@ -797,20 +807,34 @@ func (p *Parser) ParseAtomExpr(isStatement bool) Expression {
 	}
 
 	if t.Kind == lexer.Identifier {
-		t := p.peek(1)
-		if t != nil && t.Kind == lexer.Punctuator && t.Subkind == lexer.ParenOpen {
-			return p.ParseCallExpr()
+		var expr Expression
+		expr = p.ParseIdentifier(isStatement)
+		if common.IsNil(expr) {
+			return nil
 		}
 
-		if t != nil && t.Kind == lexer.Punctuator && t.Subkind == lexer.BracketOpen {
-			return p.ParseIndexExpr(isStatement)
+		for {
+			t := p.peek(0)
+			if t == nil {
+				break
+			}
+			if t.Kind == lexer.Punctuator && t.Subkind == lexer.ParenOpen {
+				expr = p.ParseCallExpr(expr)
+			} else if t.Kind == lexer.Punctuator && t.Subkind == lexer.BracketOpen {
+				expr = p.ParseIndexExpr(expr, isStatement)
+			} else if t.Kind == lexer.Operator && t.Subkind == lexer.OperatorDot {
+				expr = p.ParseMemberExpr(expr, isStatement)
+			} else {
+				break
+			}
+
+			if common.IsNil(expr) {
+				p.addError(fmt.Sprintf("expected expression but got nil: %T", expr), t.Pos)
+				return nil
+			}
 		}
 
-		if t != nil && t.Kind == lexer.Operator && t.Subkind == lexer.OperatorDot {
-			return p.ParseMemberExpr(isStatement)
-		}
-
-		return p.ParseIdentifier(isStatement)
+		return expr
 	}
 
 	return nil
@@ -925,11 +949,7 @@ func (p *Parser) ParseIdentifier(isStatement bool) *Identifier {
 	return &Identifier{Name: idTok.Lexeme, PosAt: idTok.Pos, IsStatement: isStatement}
 }
 
-func (p *Parser) ParseCallExpr() *CallExpr {
-	identifier := p.ParseIdentifier(false)
-	if identifier == nil {
-		return nil
-	}
+func (p *Parser) ParseCallExpr(callee Expression) *CallExpr {
 	lparen := p.eatExpected(lexer.Punctuator, lexer.ParenOpen, "expected '('")
 	if lparen == nil {
 		return nil
@@ -940,7 +960,7 @@ func (p *Parser) ParseCallExpr() *CallExpr {
 		return nil
 	}
 	if t.Kind == lexer.Punctuator && t.Subkind == lexer.ParenClose {
-		return &CallExpr{Identifier: *identifier, Arguments: arguments, PosAt: lparen.Pos}
+		return &CallExpr{Callee: callee, Arguments: arguments, PosAt: lparen.Pos}
 	}
 	for {
 		argument := p.ParseExpression(false)
@@ -959,14 +979,10 @@ func (p *Parser) ParseCallExpr() *CallExpr {
 	if rparen == nil {
 		return nil
 	}
-	return &CallExpr{Identifier: *identifier, Arguments: arguments, PosAt: lparen.Pos}
+	return &CallExpr{Callee: callee, Arguments: arguments, PosAt: lparen.Pos}
 }
 
-func (p *Parser) ParseIndexExpr(isStatement bool) *IndexExpr {
-	array := p.ParseIdentifier(false)
-	if array == nil {
-		return nil
-	}
+func (p *Parser) ParseIndexExpr(callee Expression, isStatement bool) *IndexExpr {
 	bracketOpen := p.eatExpected(lexer.Punctuator, lexer.BracketOpen, "expected '['")
 	if bracketOpen == nil {
 		return nil
@@ -979,14 +995,10 @@ func (p *Parser) ParseIndexExpr(isStatement bool) *IndexExpr {
 	if bracketClose == nil {
 		return nil
 	}
-	return &IndexExpr{Array: array, Index: index, PosAt: array.PosAt, IsStatement: isStatement}
+	return &IndexExpr{Array: callee, Index: index, PosAt: bracketOpen.Pos, IsStatement: isStatement}
 }
 
-func (p *Parser) ParseMemberExpr(isStatement bool) *MemberExpr {
-	object := p.ParseIdentifier(false)
-	if object == nil {
-		return nil
-	}
+func (p *Parser) ParseMemberExpr(object Expression, isStatement bool) *MemberExpr {
 	dot := p.eatExpected(lexer.Operator, lexer.OperatorDot, "expected '.'")
 	if dot == nil {
 		return nil
@@ -995,7 +1007,12 @@ func (p *Parser) ParseMemberExpr(isStatement bool) *MemberExpr {
 	if property == nil {
 		return nil
 	}
-	return &MemberExpr{Object: object, Property: property.Lexeme, PosAt: object.PosAt, IsStatement: isStatement}
+	return &MemberExpr{
+		Object:      object,
+		Property:    property.Lexeme,
+		PosAt:       dot.Pos,
+		IsStatement: isStatement,
+	}
 }
 
 func atoi(s string) int {
@@ -1018,6 +1035,10 @@ func atoi(s string) int {
 
 func (p *Parser) ParseTypeExpression() TypeExpression {
 	tok := p.peek(0)
+	if tok == nil {
+		p.addError("expected type but got EOF", nil)
+		return nil
+	}
 	if tok.Kind == lexer.Identifier && tok.Subkind == lexer.IdentifierName {
 		return p.ParseTypeIdentifier()
 	}
@@ -1032,7 +1053,8 @@ func (p *Parser) ParseTypeIdentifier() *TypeIdentifier {
 	}
 	bracketOpen := p.peek(0)
 	isArray := false
-	if bracketOpen != nil && bracketOpen.Kind == lexer.Punctuator && bracketOpen.Subkind == lexer.BracketOpen {
+	if bracketOpen != nil && bracketOpen.Kind == lexer.Punctuator &&
+		bracketOpen.Subkind == lexer.BracketOpen {
 		p.eat()
 		arrClose := p.eatExpected(lexer.Punctuator, lexer.BracketClose, "expected ']'")
 		if arrClose == nil {

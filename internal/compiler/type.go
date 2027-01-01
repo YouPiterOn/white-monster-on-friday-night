@@ -1,5 +1,10 @@
 package compiler
 
+import (
+	"fmt"
+	"strings"
+)
+
 type PrimitiveType int
 
 const (
@@ -53,6 +58,18 @@ func (self *FuncSignature) IsSubsignatureOf(other *FuncSignature) bool {
 	return self.ReturnType.IsSubtypeOf(other.ReturnType)
 }
 
+func (self *FuncSignature) String() string {
+	return fmt.Sprintf("(%s) -> %s", self.callArgsString(), self.ReturnType.String())
+}
+
+func (self *FuncSignature) callArgsString() string {
+	callArgs := []string{}
+	for _, callArg := range self.CallArgs {
+		callArgs = append(callArgs, callArg.String())
+	}
+	return strings.Join(callArgs, ", ")
+}
+
 type Type struct {
 	PrimitiveType PrimitiveType
 	Proto         *Type
@@ -99,6 +116,27 @@ func (self *Type) IsSubtypeOf(other *Type) bool {
 	}
 
 	return self.PrimitiveType == other.PrimitiveType
+}
+
+func (self *Type) String() string {
+	switch self.PrimitiveType {
+	case TYPE_ARRAY:
+		return fmt.Sprintf("[]%s", self.ElementType.String())
+	case TYPE_OBJECT:
+		return fmt.Sprintf("{%s}", self.propertiesString())
+	case TYPE_FUNCTION:
+		return self.FuncSignature.String()
+	default:
+		return self.PrimitiveType.String()
+	}
+}
+
+func (self *Type) propertiesString() string {
+	properties := []string{}
+	for key, value := range self.Properties {
+		properties = append(properties, fmt.Sprintf("%s: %s", key, value.String()))
+	}
+	return strings.Join(properties, ", ")
 }
 
 func TypeInt() *Type {

@@ -1,33 +1,19 @@
 package common
 
 import (
-	"reflect"
 	"testing"
 )
 
-func isNil(value any) bool {
-	if value == nil {
-		return true
-	}
-	v := reflect.ValueOf(value)
-	switch v.Kind() {
-	case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice:
-		return v.IsNil()
-	default:
-		return false
-	}
-}
-
 // AssertNotNil asserts that the value is not nil.
 func AssertNotNil(t *testing.T, value any, message string, args ...any) {
-	if isNil(value) {
+	if IsNil(value) {
 		t.Errorf(message, args...)
 	}
 }
 
 // AssertNotNilFatal asserts that the value is not nil. Results in a fatal error if the value is nil.
 func AssertNotNilFatal(t *testing.T, value any, message string, args ...any) {
-	if isNil(value) {
+	if IsNil(value) {
 		t.Fatalf(message, args...)
 	}
 }
